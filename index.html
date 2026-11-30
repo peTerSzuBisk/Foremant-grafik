@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="light-coral">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>fore - Grafik Zajęć (Etap 1)</title>
+<style>
+  :root {
+    --radius: 20px;
+    --radius-sm: 13px;
+    --blur: 18px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    --ok: #16a34a;
+    --ok-soft: rgba(22, 163, 74, 0.16);
+    --danger: #dc2626;
+    --danger-soft: rgba(220, 38, 38, 0.16);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.16);
+    --info: #2563eb;
+    --info-soft: rgba(37, 99, 235, 0.16);
+  }
+
+  /* 6 JASNYCH MOTYWÓW */
+  [data-theme="light-coral"] {
+    --bg: #f9efed; --orb1: #e06d5c; --orb2: #f2b59b; --orb3: #c94c5b;
+    --glass: rgba(255, 255, 255, 0.72); --glass-strong: rgba(255, 255, 255, 0.92);
+    --glass-input: rgba(255, 255, 255, 0.86); --border: rgba(180, 74, 66, 0.18);
+    --text: #2a1817; --muted: #725452; --accent: #c94c5b; --accent-2: #e06d5c;
+    --accent-soft: rgba(201, 76, 91, 0.14); --shadow: 0 12px 32px rgba(138, 45, 48, 0.12);
+    --nav-bg: rgba(255, 248, 247, 0.88);
+  }
+  [data-theme="light-sage"] {
+    --bg: #eef4f0; --orb1: #4d7c67; --orb2: #9ac2ae; --orb3: #2f5e4e;
+    --glass: rgba(255, 255, 255, 0.72); --glass-strong: rgba(255, 255, 255, 0.92);
+    --glass-input: rgba(255, 255, 255, 0.86); --border: rgba(47, 94, 78, 0.18);
+    --text: #16261f; --muted: #516b5f; --accent: #2f6b55; --accent-2: #4f8f75;
+    --accent-soft: rgba(47, 107, 85, 0.14); --shadow: 0 12px 32px rgba(32, 74, 58, 0.11);
+    --nav-bg: rgba(246, 251, 248, 0.88);
+  }
+  [data-theme="light-blue"] {
+    --bg: #edf2fa; --orb1: #2b59c3; --orb2: #7aa7eb; --orb3: #1d3f8f;
+    --glass: rgba(255, 255, 255, 0.74); --glass-strong: rgba(255, 255, 255, 0.92);
+    --glass-input: rgba(255, 255, 255, 0.86); --border: rgba(37, 80, 179, 0.18);
+    --text: #141e33; --muted: #4f5f7d; --accent: #234fb8; --accent-2: #4c79e0;
+    --accent-soft: rgba(35, 79, 184, 0.14); --shadow: 0 12px 32px rgba(24, 56, 130, 0.12);
+    --nav-bg: rgba(245, 248, 254, 0.88);
+  }
+  [data-theme="light-beige"] {
+    --bg: #f6f1e7; --orb1: #b98943; --orb2: #e2c58e; --orb3: #8c6228;
+    --glass: rgba(255, 253, 248, 0.75); --glass-strong: rgba(255, 253, 248, 0.93);
+    --glass-input: rgba(255, 253, 248, 0.88); --border: rgba(140, 98, 40, 0.2);
+    --text: #2a2114; --muted: #6e5f48; --accent: #9c6c27; --accent-2: #c59348;
+    --accent-soft: rgba(156, 108, 39, 0.15); --shadow: 0 12px 32px rgba(112, 79, 30, 0.12);
+    --nav-bg: rgba(252, 249, 242, 0.88);
+  }
+  [data-theme="light-wine"] {
+    --bg: #f6edf0; --orb1: #8c274c; --orb2: #c96d8a; --orb3: #5e1735;
+    --glass: rgba(255, 250, 252, 0.74); --glass-strong: rgba(255, 250, 252, 0.92);
+    --glass-input: rgba(255, 250, 252, 0.86); --border: rgba(140, 39, 76, 0.18);
+    --text: #29131c; --muted: #6d4b58; --accent: #822045; --accent-2: #b03a65;
+    --accent-soft: rgba(130, 32, 69, 0.14); --shadow: 0 12px 32px rgba(102, 24, 54, 0.13);
+    --nav-bg: rgba(253, 246, 249, 0.88);
+  }
+  [data-theme="light-ash"] {
+    --bg: #eef1f4; --orb1: #5a6c7d; --orb2: #9baab8; --orb3: #3d4b59;
+    --glass: rgba(255, 255, 255, 0.76); --glass-strong: rgba(255, 255, 255, 0.93);
+    --glass-input: rgba(255, 255, 255, 0.88); --border: rgba(71, 85, 105, 0.18);
+    --text: #192129; --muted: #586675; --accent: #3f5266; --accent-2: #647b94;
+    --accent-soft: rgba(63, 82, 102, 0.14); --shadow: 0 12px 32px rgba(40, 52, 66, 0.11);
+    --nav-bg: rgba(246, 248, 250, 0.88);
+  }
+
+  /* 6 CIEMNYCH MOTYWÓW OLED */
+  [data-theme="oled-coral"] {
+    --bg: #000000; --orb1: #c94c5b; --orb2: #7a2636; --orb3: #e07a5f;
+    --glass: rgba(22, 16, 18, 0.78); --glass-strong: rgba(28, 20, 22, 0.95);
+    --glass-input: rgba(34, 24, 27, 0.92); --border: rgba(240, 128, 128, 0.22);
+    --text: #fbf4f4; --muted: #b89c9e; --accent: #f06d7a; --accent-2: #ff9482;
+    --accent-soft: rgba(240, 109, 122, 0.2); --shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    --nav-bg: rgba(12, 8, 9, 0.92);
+    --ok: #22c55e; --danger: #f87171; --warn: #fbbf24; --info: #60a5fa;
+  }
+  [data-theme="oled-emerald"] {
+    --bg: #000000; --orb1: #15805d; --orb2: #0a4a38; --orb3: #28a87b;
+    --glass: rgba(12, 22, 19, 0.78); --glass-strong: rgba(16, 28, 24, 0.95);
+    --glass-input: rgba(20, 35, 30, 0.92); --border: rgba(52, 211, 153, 0.22);
+    --text: #effaf5; --muted: #93b8aa; --accent: #34d399; --accent-2: #10b981;
+    --accent-soft: rgba(52, 211, 153, 0.18); --shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    --nav-bg: rgba(6, 12, 10, 0.92);
+    --ok: #34d399; --danger: #f87171; --warn: #fbbf24; --info: #60a5fa;
+  }
+  [data-theme="oled-navy"] {
+    --bg: #000000; --orb1: #1e40af; --orb2: #12235c; --orb3: #3b82f6;
+    --glass: rgba(13, 18, 32, 0.78); --glass-strong: rgba(17, 24, 42, 0.95);
+    --glass-input: rgba(22, 31, 54, 0.92); --border: rgba(96, 165, 250, 0.22);
+    --text: #f0f5ff; --muted: #9aa9c9; --accent: #60a5fa; --accent-2: #818cf8;
+    --accent-soft: rgba(96, 165, 250, 0.2); --shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    --nav-bg: rgba(7, 10, 18, 0.92);
+    --ok: #22c55e; --danger: #f87171; --warn: #fbbf24; --info: #60a5fa;
+  }
+  [data-theme="oled-burgundy"] {
+    --bg: #000000; --orb1: #7c1d45; --orb2: #4a0e29; --orb3: #b8336a;
+    --glass: rgba(24, 12, 18, 0.78); --glass-strong: rgba(32, 16, 24, 0.95);
+    --glass-input: rgba(40, 20, 30, 0.92); --border: rgba(232, 121, 169, 0.24);
+    --text: #fdf2f7; --muted: #c29bb0; --accent: #e86b9e; --accent-2: #c9467b;
+    --accent-soft: rgba(232, 107, 158, 0.2); --shadow: 0 14px 36px rgba(0, 0, 0, 0.68);
+    --nav-bg: rgba(13, 6, 10, 0.92);
+    --ok: #22c55e; --danger: #fb7185; --warn: #fbbf24; --info: #60a5fa;
+  }
+  [data-theme="oled-cognac"] {
+    --bg: #000000; --orb1: #9a5525; --orb2: #592e10; --orb3: #d98236;
+    --glass: rgba(24, 17, 12, 0.78); --glass-strong: rgba(33, 23, 16, 0.95);
+    --glass-input: rgba(42, 30, 21, 0.92); --border: rgba(234, 169, 104, 0.24);
+    --text: #fcf6f0; --muted: #c2aa94; --accent: #e59a54; --accent-2: #c97732;
+    --accent-soft: rgba(229, 154, 84, 0.2); --shadow: 0 14px 36px rgba(0, 0, 0, 0.68);
+    --nav-bg: rgba(14, 9, 6, 0.92);
+    --ok: #22c55e; --danger: #f87171; --warn: #fbbf24; --info: #60a5fa;
+  }
+  [data-theme="oled-graphite"] {
+    --bg: #000000; --orb1: #475569; --orb2: #1e293b; --orb3: #64748b;
+    --glass: rgba(20, 22, 26, 0.8); --glass-strong: rgba(28, 31, 36, 0.95);
+    --glass-input: rgba(36, 40, 48, 0.92); --border: rgba(148, 163, 184, 0.24);
+    --text: #f3f5f8; --muted: #9aa5b5; --accent: #cbd5e1; --accent-2: #94a3b8;
+    --accent-soft: rgba(148, 163, 184, 0.2); --shadow: 0 14px 36px rgba(0, 0, 0, 0.68);
+    --nav-bg: rgba(10, 11, 14, 0.92);
+    --ok: #22c55e; --danger: #f87171; --warn: #fbbf24; --info: #60a5fa;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    line-height: 1.45;
+    padding-bottom: 132px;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  @media (max-width: 480px) { .hide-xs { display: none; } }
+
+  .bg-canvas { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+  .orb { position: absolute; border-radius: 50%; filter: blur(95px); opacity: 0.36; transition: background 0.5s ease; }
+  .orb-1 { width: 420px; height: 420px; top: -120px; left: -90px; background: var(--orb1); }
+  .orb-2 { width: 380px; height: 380px; bottom: -100px; right: -80px; background: var(--orb2); }
+  .orb-3 { width: 280px; height: 280px; top: 42%; left: 55%; background: var(--orb3); opacity: 0.24; }
+
+  .fore-logo-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    background: var(--glass-strong);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    color: var(--text);
+    flex-shrink: 0;
+  }
+  .fore-logo-mark svg { display: block; width: 100%; height: 100%; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--nav-bg);
+    backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur));
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+  }
+  .topbar-inner { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-title { font-size: 14.5px; font-weight: 900; letter-spacing: -0.01em; white-space: nowrap; }
+  .brand-sub { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .top-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+
+  .icon-pill {
+    height: 36px; padding: 0 11px; border-radius: 12px;
+    background: var(--glass); border: 1px solid var(--border);
+    color: var(--text); font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    transition: transform 0.14s, border-color 0.2s, background 0.2s;
+  }
+  .icon-pill:hover { border-color: var(--accent); }
+  .icon-pill:active { transform: scale(0.97); }
+  .icon-pill svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+  .sync-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--muted); flex-shrink: 0; }
+  .sync-dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .sync-dot.busy { background: var(--warn); }
+  .sync-dot.err { background: var(--danger); }
+
+  .container { max-width: 1120px; margin: 0 auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+  .card {
+    background: var(--glass);
+    backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .card-title { font-size: 15.5px; font-weight: 900; letter-spacing: -0.01em; }
+  .card-sub { font-size: 12px; color: var(--muted); }
+
+  .seg-tabs {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+    background: var(--glass-input); border: 1px solid var(--border);
+    padding: 5px; border-radius: 16px; margin-bottom: 12px;
+  }
+  .seg-btn {
+    border: none; background: transparent; color: var(--muted);
+    font-family: inherit; font-weight: 800; font-size: 13px; padding: 9px 10px; border-radius: 12px;
+    cursor: pointer; transition: all 0.18s;
+  }
+  .seg-btn.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff; box-shadow: 0 6px 16px var(--accent-soft);
+  }
+
+  .scroll-row { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .scroll-row::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0; border: 1px solid var(--border); background: var(--glass-input);
+    color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 700;
+    padding: 7px 12px; border-radius: 999px; cursor: pointer; transition: all 0.15s;
+  }
+  .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .month-nav {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--glass-input); border: 1px solid var(--border);
+    padding: 4px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 800;
+  }
+  .month-nav button {
+    border: none; background: transparent; color: var(--text); cursor: pointer;
+    width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 900;
+  }
+  .month-nav button:hover { background: var(--accent-soft); color: var(--accent); }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  @media (max-width: 680px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-box { background: var(--glass-input); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 11px 12px; }
+  .kpi-box small { display: block; font-size: 11px; color: var(--muted); font-weight: 600; }
+  .kpi-box strong { font-size: 17px; font-weight: 900; display: block; margin-top: 2px; }
+  .text-ok { color: var(--ok); }
+
+  .section-divider {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 14px 0 9px; padding: 0 2px;
+  }
+  .section-divider span { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); }
+
+  .ind-card {
+    background: var(--glass-input); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px;
+    display: flex; flex-direction: column; gap: 11px;
+    transition: border-color 0.15s;
+  }
+  .ind-card:hover { border-color: var(--accent); }
+  .ind-card.invoiced-done { opacity: 0.76; }
+  .ind-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .ind-name { font-size: 15px; font-weight: 900; }
+  .ind-name.struck { text-decoration: line-through; opacity: 0.65; }
+  
+  .fee-inline-wrap { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .fee-edit-btn {
+    border: 1px solid var(--border); background: var(--glass); color: var(--muted);
+    width: 24px; height: 24px; border-radius: 7px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: all 0.14s; padding: 0;
+  }
+  .fee-edit-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .fee-edit-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .fee-inline-input {
+    width: 82px; padding: 3px 7px; border-radius: 8px;
+    border: 1.5px solid var(--accent); background: var(--glass-strong);
+    color: var(--text); font-family: inherit; font-size: 12.5px; font-weight: 800; outline: none;
+  }
+
+  .ind-sub { font-size: 12px; color: var(--muted); margin-top: 2px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+  .b-inv { background: var(--info-soft); color: var(--info); }
+  .b-cash { background: var(--ok-soft); color: var(--ok); }
+  .b-pair { background: var(--accent-soft); color: var(--accent); }
+
+  .slots-grid-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .slots-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+    gap: 8px;
+    flex: 1;
+    min-width: 220px;
+  }
+  .slot-pair-cell {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 13px;
+    background: var(--glass);
+    border: 1px solid var(--border);
+  }
+  .slot-day-btn {
+    border: none; background: var(--accent-soft); color: var(--accent);
+    font-family: inherit; font-size: 12px; font-weight: 900;
+    padding: 5px 4px; border-radius: 8px; cursor: pointer;
+    width: 100%; text-align: center; white-space: nowrap;
+  }
+  .slot-status-btn {
+    border: 1px solid var(--border); background: var(--glass-input); color: var(--text);
+    font-family: inherit; font-size: 11.5px; font-weight: 800;
+    padding: 5px 8px; border-radius: 9px; cursor: pointer;
+    width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transition: all 0.14s;
+  }
+  .slot-status-btn.present { background: var(--ok-soft); color: var(--ok); border-color: rgba(22,163,74,0.35); }
+  .slot-status-btn.late { background: var(--danger-soft); color: var(--danger); border-color: rgba(220,38,38,0.35); }
+  .slot-status-btn.empty { color: var(--muted); }
+
+  .slot-adj-group { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .step-btn {
+    width: 30px; height: 30px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--glass); color: var(--text);
+    font-size: 16px; font-weight: 900; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .step-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .step-btn:active { transform: scale(0.94); }
+
+  .ind-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding-top: 9px; border-top: 1px solid var(--border);
+  }
+
+  .grp-dates-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .grp-date-chip {
+    border: 1px solid var(--border); background: var(--glass); color: var(--text);
+    font-family: inherit; font-size: 12px; font-weight: 800;
+    padding: 5px 10px; border-radius: 10px; cursor: pointer;
+  }
+  .grp-date-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .member-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border-radius: 12px;
+    background: var(--glass); border: 1px solid var(--border);
+  }
+  .member-name { font-size: 13.5px; font-weight: 800; min-width: 0; flex: 1; }
+  .att-quick-btn {
+    height: 34px; min-width: 112px; padding: 0 10px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--glass-input); color: var(--text);
+    font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex-shrink: 0;
+  }
+  .att-quick-btn.st-present { background: var(--ok-soft); color: var(--ok); border-color: rgba(22,163,74,0.35); }
+  .att-quick-btn.st-absent { background: var(--danger-soft); color: var(--danger); border-color: rgba(220,38,38,0.35); }
+  .att-quick-btn.st-special { background: var(--warn-soft); color: var(--warn); border-color: rgba(217,119,6,0.35); }
+
+  .legend-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  @media (max-width: 620px) { .legend-grid { grid-template-columns: repeat(2, 1fr); } }
+  .legend-pill {
+    display: flex; align-items: center; gap: 7px;
+    padding: 7px 9px; border-radius: 11px;
+    background: var(--glass-input); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 700;
+  }
+
+  .btn {
+    border: none; border-radius: 13px; padding: 10px 14px;
+    font-family: inherit; font-size: 13px; font-weight: 800;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: transform 0.12s, opacity 0.2s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; box-shadow: 0 6px 16px var(--accent-soft); }
+  .btn-soft { background: var(--glass-input); color: var(--text); border: 1px solid var(--border); }
+  .btn-danger { background: var(--danger-soft); color: var(--danger); }
+  .btn-sm { padding: 6px 10px; font-size: 11.5px; border-radius: 10px; }
+
+  .field { margin-bottom: 11px; }
+  .field label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .input, select.input, textarea.input {
+    width: 100%; padding: 10px 12px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--glass-input);
+    color: var(--text); font-family: inherit; font-size: 14px; outline: none;
+  }
+  .input:focus { border-color: var(--accent); }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+    background: var(--nav-bg);
+    backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur));
+    border-top: 1px solid var(--border);
+    padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
+  }
+  .bottom-nav-inner { max-width: 680px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .nav-btn {
+    border: none; background: transparent; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 6px 4px; border-radius: 12px; cursor: pointer; font-size: 10.5px; font-weight: 800;
+  }
+  .nav-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .nav-btn.active { color: var(--accent); background: var(--accent-soft); }
+
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 90;
+    background: rgba(0, 0, 0, 0.56); backdrop-filter: blur(6px);
+    display: none; align-items: flex-end; justify-content: center; padding: 12px;
+  }
+  @media (min-width: 640px) { .modal-bg { align-items: center; } }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+    background: var(--glass-strong); backdrop-filter: blur(24px);
+    border: 1px solid var(--border); border-radius: 24px; padding: 18px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .modal-title { font-size: 16px; font-weight: 900; }
+  .close-x { width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--border); background: var(--glass-input); color: var(--text); font-size: 17px; cursor: pointer; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 8px; }
+
+  .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+  .theme-opt { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 13px; border: 1.5px solid var(--border); background: var(--glass-input); color: var(--text); cursor: pointer; font-size: 12px; font-weight: 700; text-align: left; }
+  .theme-opt.active { border-color: var(--accent); background: var(--accent-soft); }
+  .swatch { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; border: 2px solid rgba(255,255,255,0.4); }
+
+  .auth-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    padding: 18px;
+  }
+  .auth-overlay.hidden { display: none; }
+  .auth-card {
+    width: 100%; max-width: 400px;
+    background: var(--glass-strong); border: 1px solid var(--border);
+    border-radius: 26px; padding: 24px 20px; box-shadow: var(--shadow);
+  }
+  .auth-err { display: none; margin-bottom: 12px; padding: 10px 12px; border-radius: 12px; background: var(--danger-soft); color: var(--danger); font-size: 12.5px; font-weight: 700; }
+  .auth-err.show { display: block; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%) translateY(20px);
+    z-index: 220; background: var(--glass-strong); color: var(--text);
+    border: 1px solid var(--accent); border-radius: 999px;
+    padding: 9px 16px; font-size: 12.5px; font-weight: 800;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.3); opacity: 0; pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .empty-state { text-align: center; padding: 24px 12px; color: var(--muted); font-size: 13px; }
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<div class="bg-canvas">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+
+<!-- EKRAN LOGOWANIA -->
+<div class="auth-overlay hidden" id="authOverlay">
+  <div class="auth-card">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+      <div class="fore-logo-mark" style="width:52px;height:52px;padding:6px;" id="authForeLogo"></div>
+      <div>
+        <div style="font-size:17px;font-weight:900;">fore · Grafik Zajęć</div>
+        <div class="card-sub">Logowanie do chmury (opcjonalne)</div>
+      </div>
+    </div>
+    <div class="auth-err" id="authError"></div>
+    <div class="field">
+      <label>E-mail</label>
+      <input type="email" id="authEmail" class="input" autocomplete="username" placeholder="adres@email.pl" />
+    </div>
+    <div class="field">
+      <label>Hasło</label>
+      <input type="password" id="authPass" class="input" autocomplete="current-password" placeholder="••••••••" />
+    </div>
+    <button type="button" class="btn btn-primary" style="width:100%;padding:12px;" id="authSubmitBtn" onclick="fbLogin()">Zaloguj się</button>
+    <button type="button" class="btn btn-soft" style="width:100%;margin-top:8px;" onclick="closeAuthOverlay()">Kontynuuj w tym urządzeniu</button>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="fore-logo-mark" style="width:40px;height:40px;padding:5px;" id="topForeLogo"></div>
+      <div>
+        <div class="brand-title">fore · Grafik Zajęć</div>
+        <div class="brand-sub" id="topbarSub">Etap 1 · Grafik lekcji</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="month-nav">
+        <button type="button" onclick="shiftMonth(-1)" title="Poprzedni miesiąc">&lt;</button>
+        <span id="topMonthLabel">Listopad 2026</span>
+        <button type="button" onclick="shiftMonth(1)" title="Następny miesiąc">&gt;</button>
+      </div>
+      <button type="button" class="icon-pill" onclick="openThemeModal()" title="Motyw kolorystyczny">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="10.5" r="2.5"/><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="6.5" cy="12.5" r="2.5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.6-10-8.6z"/></svg>
+        <span class="hide-xs">Motyw</span>
+      </button>
+      <button type="button" class="icon-pill" onclick="openCloudModal()" title="Synchronizacja w chmurze">
+        <span class="sync-dot" id="syncDot"></span>
+        <span class="hide-xs" id="syncLabel">Lokalnie</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="container" id="mainRoot"></main>
+
+<nav class="bottom-nav">
+  <div class="bottom-nav-inner">
+    <button type="button" class="nav-btn active" data-tab="schedule" onclick="setMainTab('schedule')">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M9 15l2 2 4-4"/></svg>
+      <span>Grafik</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="billing" onclick="setMainTab('billing')">
+      <svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      <span>Rozliczenia</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="finances" onclick="setMainTab('finances')">
+      <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>
+      <span>Finanse</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="analytics" onclick="setMainTab('analytics')">
+      <svg viewBox="0 0 24 24"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+      <span>Analizy</span>
+    </button>
+  </div>
+</nav>
+
+<div id="toast" class="toast"></div>
+
+<!-- MODAL: DODAJ / EDYTUJ UCZNIA INDYWIDUALNEGO -->
+<div class="modal-bg" id="modalStudent" onclick="bgClose(event,'modalStudent')">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="studentModalTitle">Uczeń indywidualny</div>
+      <button type="button" class="close-x" onclick="closeModal('modalStudent')">&times;</button>
+    </div>
+    <input type="hidden" id="editStudentId" />
+    <div class="field">
+      <label>Nazwa grupy / ucznia (np. Jagoda, Columbia Express)</label>
+      <input type="text" class="input" id="stGroupName" required placeholder="np. Jagoda" />
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label>Imię i nazwisko kursanta / pary</label>
+        <input type="text" class="input" id="stFullName" required placeholder="np. Jagoda Sibińska" />
+      </div>
+      <div class="field">
+        <label>Stawka za zajęcia (PLN)</label>
+        <input type="number" step="1" min="0" class="input num" id="stFee" placeholder="150" />
+      </div>
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label>Czas trwania (min)</label>
+        <input type="number" step="5" min="15" class="input num" id="stDuration" placeholder="60" />
+      </div>
+      <div class="field">
+        <label>Rozliczenie</label>
+        <select class="input" id="stBillingType">
+          <option value="invoice">Faktura</option>
+          <option value="cashless">Ewidencja bezrachunkowa</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Typ zajęć</label>
+      <select class="input" id="stIsPair">
+        <option value="0">Indywidualne (1 osoba)</option>
+        <option value="1">Para / duet (np. 75 + 75 zł)</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-danger" id="btnDeleteStudent" style="display:none;" onclick="deleteCurrentStudent()">Usuń</button>
+      <button type="button" class="btn btn-soft" onclick="closeModal('modalStudent')">Anuluj</button>
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="saveStudent()">Zapisz</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DODAJ / EDYTUJ GRUPĘ -->
+<div class="modal-bg" id="modalGroup" onclick="bgClose(event,'modalGroup')">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="groupModalTitle">Nowa grupa</div>
+      <button type="button" class="close-x" onclick="closeModal('modalGroup')">&times;</button>
+    </div>
+    <input type="hidden" id="editGroupId" />
+    <div class="field">
+      <label>Nazwa grupy</label>
+      <input type="text" class="input" id="grpName" required placeholder="np. Grupa 10 - WT 16:00 (B2)" />
+    </div>
+    <div class="row-2">
+      <div class="field">
+        <label>Klient / Projekt</label>
+        <input type="text" class="input" id="grpClient" value="Profitroom" />
+      </div>
+      <div class="field">
+        <label>Stawka za 1h za grupę (PLN)</label>
+        <input type="number" step="1" min="0" class="input num" id="grpRatePerHour" value="170" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Członkowie grupy (po jednym w linii)</label>
+      <textarea class="input" id="grpMembersText" rows="5" style="min-height:110px;resize:vertical;" placeholder="Jan Kowalski&#10;Anna Nowak"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-danger" id="btnDeleteGroup" style="display:none;" onclick="deleteCurrentGroup()">Usuń grupę</button>
+      <button type="button" class="btn btn-soft" onclick="closeModal('modalGroup')">Anuluj</button>
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="saveGroup()">Zapisz grupę</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SZYBKIE DODANIE CZŁONKA DO GRUPY -->
+<div class="modal-bg" id="modalAddMember" onclick="bgClose(event,'modalAddMember')">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-head">
+      <div class="modal-title" id="addMemberTitle">Dodaj członka grupy</div>
+      <button type="button" class="close-x" onclick="closeModal('modalAddMember')">&times;</button>
+    </div>
+    <input type="hidden" id="addMemberGroupId" />
+    <div class="field">
+      <label>Imię i nazwisko</label>
+      <input type="text" class="input" id="newMemberNameInput" placeholder="np. Tomasz Zieliński" onkeydown="if(event.key==='Enter'){event.preventDefault();confirmAddMember();}" />
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-soft" onclick="closeModal('modalAddMember')">Anuluj</button>
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="confirmAddMember()">Dodaj</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: MOTYWY -->
+<div class="modal-bg" id="modalTheme" onclick="bgClose(event,'modalTheme')">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">Motywy Glassmorphism (12)</div>
+      <button type="button" class="close-x" onclick="closeModal('modalTheme')">&times;</button>
+    </div>
+    <div class="card-sub" style="margin-bottom:8px;font-weight:700;">6 jasnych motywów</div>
+    <div class="theme-grid" id="lightThemesGrid"></div>
+    <div class="card-sub" style="margin-bottom:8px;font-weight:700;">6 ciemnych motywów OLED</div>
+    <div class="theme-grid" id="darkThemesGrid"></div>
+    <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-soft btn-sm" style="flex:1;" onclick="exportBackup()">Pobierz kopię JSON</button>
+      <label class="btn btn-soft btn-sm" style="flex:1;cursor:pointer;">
+        Wczytaj JSON
+        <input type="file" accept="application/json" style="display:none;" onchange="importBackup(event)" />
+      </label>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CHMURA -->
+<div class="modal-bg" id="modalCloud" onclick="bgClose(event,'modalCloud')">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head">
+      <div class="modal-title">Synchronizacja w chmurze</div>
+      <button type="button" class="close-x" onclick="closeModal('modalCloud')">&times;</button>
+    </div>
+    <div class="card-sub" id="cloudStatusDesc" style="margin-bottom:12px;font-size:13px;">Dane zapisują się w pamięci urządzenia oraz w osobnej kolekcji firmy Mateusza.</div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-soft" style="flex:1;" onclick="closeModal('modalCloud'); document.getElementById('authOverlay').classList.remove('hidden');">Zaloguj konto Firebase</button>
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="closeModal('modalCloud')">Zamknij</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const FORE_LOGO_SVG = `<svg viewBox="0 0 260 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="foreGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="currentColor" stop-opacity="0.96" />
+      <stop offset="100%" stop-color="currentColor" stop-opacity="0.58" />
+    </linearGradient>
+  </defs>
+  <g stroke="url(#foreGrad)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M56 102V24c0-10 7-16 17-16" />
+    <path d="M40 44h30" />
+    <circle cx="96" cy="74" r="24" />
+    <path d="M138 98V54c0-6 5-10 12-10 5 0 9 3 11 7" />
+    <path d="M214 74h-38c0 13 9 24 21 24 8 0 14-4 17-10" />
+    <path d="M176 74c0-12 8-22 19-22 10 0 19 9 19 22" />
+  </g>
+</svg>`;
+
+const STORAGE_KEY = 'fore_school_v1_etap1';
+
+const THEMES = {
+  light: [
+    { id: 'light-coral', name: 'Koralowy Kwarc', swatch: 'linear-gradient(135deg,#c94c5b,#f2b59b)' },
+    { id: 'light-sage', name: 'Szlachetna Szałwia', swatch: 'linear-gradient(135deg,#2f6b55,#9ac2ae)' },
+    { id: 'light-blue', name: 'Królewski Błękit', swatch: 'linear-gradient(135deg,#234fb8,#7aa7eb)' },
+    { id: 'light-beige', name: 'Złoty Beż', swatch: 'linear-gradient(135deg,#9c6c27,#e2c58e)' },
+    { id: 'light-wine', name: 'Wino i Bordo', swatch: 'linear-gradient(135deg,#822045,#c96d8a)' },
+    { id: 'light-ash', name: 'Stalowy Popiel', swatch: 'linear-gradient(135deg,#3f5266,#9baab8)' }
+  ],
+  dark: [
+    { id: 'oled-coral', name: 'Czerń OLED & Koral', swatch: 'linear-gradient(135deg,#000,#f06d7a)' },
+    { id: 'oled-emerald', name: 'Głęboki Szmaragd', swatch: 'linear-gradient(135deg,#000,#34d399)' },
+    { id: 'oled-navy', name: 'Nocny Granat', swatch: 'linear-gradient(135deg,#000,#60a5fa)' },
+    { id: 'oled-burgundy', name: 'Królewskie Bordo', swatch: 'linear-gradient(135deg,#000,#e86b9e)' },
+    { id: 'oled-cognac', name: 'Ciemny Koniak', swatch: 'linear-gradient(135deg,#000,#e59a54)' },
+    { id: 'oled-graphite', name: 'Ciemny Grafit', swatch: 'linear-gradient(135deg,#000,#94a3b8)' }
+  ]
+};
+
+const ATT_LEGEND = [
+  { code: 'present', icon: '✅', label: 'obecność', cls: 'st-present' },
+  { code: 'absent', icon: '❌', label: 'nieobecność', cls: 'st-absent' },
+  { code: 'vacation', icon: '🌴', label: 'urlop', cls: 'st-special' },
+  { code: 'fire', icon: '🔥', label: 'pożar w pracy', cls: 'st-special' },
+  { code: 'family', icon: '🏠', label: 'sprawy rodzinne', cls: 'st-special' },
+  { code: 'l4', icon: '🤒', label: 'L4', cls: 'st-special' },
+  { code: 'trip', icon: '🚗', label: 'delegacja', cls: 'st-special' },
+  { code: 'training', icon: '📚', label: 'szkolenie', cls: 'st-special' },
+  { code: 'meeting', icon: '📅', label: 'spotkanie', cls: 'st-special' }
+];
+
+const IND_STATUS_CYCLE = [
+  { code: 'present', label: 'Present', cls: 'present' },
+  { code: 'late', label: 'Late cancellation', cls: 'late' },
+  { code: 'empty', label: 'Empty', cls: 'empty' }
+];
+
+function defaultSeedState() {
+  return {
+    theme: 'light-coral',
+    activeTab: 'schedule',
+    scheduleSubTab: 'individual',
+    selectedGroupId: 'grp_1',
+    selectedGroupDate: '2026-11-03',
+    year: 2026,
+    month: 10, // Listopad
+    students: [
+      { id: 'st_jagoda', groupName: 'Jagoda', fullName: 'Jagoda Sibińska', fee: 100, duration: 45, billingType: 'cashless', isPair: false, invoiced: false },
+      { id: 'st_gosia', groupName: 'Gosia', fullName: 'Małgorzata Schalotte-Dudek', fee: 170, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
+      { id: 'st_feliks', groupName: 'Feliks', fullName: 'Feliks Pawlik', fee: 150, duration: 60, billingType: 'cashless', isPair: false, invoiced: false },
+      { id: 'st_szymon', groupName: 'Szymon', fullName: 'Szymon Pinczew.', fee: 150, duration: 60, billingType: 'cashless', isPair: false, invoiced: true },
+      { id: 'st_piotr', groupName: 'Piotr', fullName: 'Piotr Sz-B', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
+      { id: 'st_alicja', groupName: 'Alicja', fullName: 'Alicja Matecka', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
+      { id: 'st_columbia', groupName: 'Columbia Express', fullName: 'Marysia Konturek & Kasia Sobieraj', fee: 150, duration: 60, billingType: 'cashless', isPair: true, invoiced: true },
+      { id: 'st_rafal_es', groupName: 'Rafał ES', fullName: 'Rafał Satyga', fee: 100, duration: 60, billingType: 'cashless', isPair: false, invoiced: true },
+      { id: 'st_kacper', groupName: 'Kacper', fullName: 'Kacper Szynalski', fee: 150, duration: 60, billingType: 'cashless', isPair: false, invoiced: false },
+      { id: 'st_mateusz_d', groupName: 'Mateusz', fullName: 'Mateusz Dezor', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
+      { id: 'st_marek', groupName: 'Marek', fullName: 'Marek Kaczmarek', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
+      { id: 'st_anna_adrian', groupName: 'Anna & Adrian ES', fullName: 'Anna & Adrian Adamiak', fee: 100, duration: 60, billingType: 'invoice', isPair: true, invoiced: false },
+      { id: 'st_michal', groupName: 'Michał', fullName: 'Michał Jakobsze', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
+      { id: 'st_joanna', groupName: 'Joanna', fullName: 'Joanna Koszuta', fee: 150, duration: 60, billingType: 'cashless', isPair: false, invoiced: false },
+      { id: 'st_tomasz', groupName: 'Tomasz', fullName: 'Tomasz Sobański', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
+      { id: 'st_dariusz', groupName: 'Dariusz', fullName: 'Dariusz Patrzykąt', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
+      { id: 'st_rafal_en', groupName: 'Rafał EN', fullName: 'Rafał Satyga', fee: 150, duration: 60, billingType: 'cashless', isPair: false, invoiced: true },
+      { id: 'st_dominik', groupName: 'Dominik', fullName: 'Dominik Antkowiak', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
+      { id: 'st_witold', groupName: 'Witold', fullName: 'Witold Płowiec', fee: 150, duration: 60, billingType: 'cashless', isPair: false, invoiced: false },
+      { id: 'st_lukasz', groupName: 'Łukasz', fullName: 'Łukasz Sowiński', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
+      { id: 'st_mateusz_l', groupName: 'Mateusz', fullName: 'Mateusz Lembicz', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false }
+    ],
+    slotsByMonth: {
+      '2026-11': {
+        st_jagoda: [{ day: 2, status: 'present' }, { day: 13, status: 'present' }, { day: null, status: 'empty' }, { day: null, status: 'empty' }],
+        st_gosia: [{ day: 10, status: 'present' }, { day: 18, status: 'present' }, { day: 24, status: 'present' }, { day: null, status: 'empty' }],
+        st_feliks: [{ day: 5, status: 'present' }, { day: 12, status: 'present' }, { day: 19, status: 'present' }, { day: null, status: 'empty' }],
+        st_szymon: [{ day: 6, status: 'present' }, { day: null, status: 'empty' }, { day: null, status: 'empty' }, { day: null, status: 'empty' }],
+        st_piotr: [{ day: null, status: 'empty' }, { day: null, status: 'empty' }, { day: null, status: 'empty' }, { day: null, status: 'empty' }],
+        st_alicja: [{ day: 12, status: 'present' }, { day: 27, status: 'present' }, { day: null, status: 'empty' }, { day: null, status: 'empty' }],
+        st_columbia: [{ day: 2, status: 'present' }, { day: 9, status: 'present' }, { day: null, status: 'empty' }, { day: null, status: 'empty' }],
+        st_rafal_es: [{ day: 4, status: 'present' }, { day: 18, status: 'present' }, { day: 25, status: 'present' }, { day: null, status: 'empty' }],
+        st_kacper: [{ day: 13, status: 'present' }, { day: 20, status: 'present' }, { day: 27, status: 'present' }, { day: null, status: 'empty' }],
+        st_mateusz_d: [{ day: 9, status: 'present' }, { day: 16, status: 'present' }, { day: 23, status: 'present' }, { day: null, status: 'empty' }],
+        st_marek: [{ day: 2, status: 'present' }, { day: 9, status: 'present' }, { day: 16, status: 'present' }, { day: null, status: 'empty' }],
+        st_anna_adrian: [{ day: 2, status: 'present' }, { day: 9, status: 'present' }, { day: 23, status: 'present' }, { day: 30, status: 'present' }],
+        st_michal: [{ day: 6, status: 'present' }, { day: 13, status: 'present' }, { day: 20, status: 'present' }, { day: null, status: 'empty' }],
+        st_joanna: [{ day: 11, status: 'present' }, { day: 25, status: 'present' }, { day: null, status: 'empty' }, { day: null, status: 'empty' }],
+        st_tomasz: [{ day: 6, status: 'present' }, { day: 11, status: 'present' }, { day: 27, status: 'present' }, { day: null, status: 'empty' }],
+        st_dariusz: [{ day: 2, status: 'late' }, { day: 9, status: 'present' }, { day: 16, status: 'present' }, { day: 23, status: 'present' }, { day: 30, status: 'present' }],
+        st_rafal_en: [{ day: 3, status: 'present' }, { day: 17, status: 'present' }, { day: 24, status: 'present' }, { day: null, status: 'empty' }],
+        st_dominik: [{ day: 4, status: 'present' }, { day: 11, status: 'late' }, { day: 18, status: 'present' }, { day: 26, status: 'present' }],
+        st_witold: [{ day: 4, status: 'present' }, { day: 11, status: 'present' }, { day: 18, status: 'present' }, { day: 25, status: 'present' }],
+        st_lukasz: [{ day: 5, status: 'present' }, { day: 20, status: 'present' }, { day: 26, status: 'present' }, { day: null, status: 'empty' }],
+        st_mateusz_l: [{ day: 2, status: 'present' }, { day: 9, status: 'present' }, { day: 16, status: 'present' }, { day: 23, status: 'present' }, { day: 30, status: 'present' }]
+      }
+    },
+    groups: [
+      { id: 'grp_1', name: 'Grupa 1 - WT 13:00 (B1/B2)', client: 'Profitroom', ratePerHour: 170, members: ['Małgorzata Biniecka','Dawid Sikorski','Maciej Walczak','Dominik Koliński','Patryk Ulaszewski'] },
+      { id: 'grp_2', name: 'Grupa 2 - PT 11:00 (B2+)', client: 'Profitroom', ratePerHour: 170, members: ['Mariusz Główka','Rafał Nater','Katarzyna Przybyłek','Barbara Niestój','Magdalena Marcisz'] },
+      { id: 'grp_3', name: 'Grupa 3 - CZW 11:00 (B2+)', client: 'Profitroom', ratePerHour: 170, members: ['Łukasz Chrzumnicki','Michał Stręk','Izabela Roch','Patrycja Koza','Agata Stasiewicz'] },
+      { id: 'grp_4', name: 'Grupa 4 - WT 11:30 (B2+)', client: 'Profitroom', ratePerHour: 170, members: ['Paweł Kwiecień','Arkadiusz Prościak','Marek Kaczmarek','Joanna Chabowska','Diana Sobierajska'] },
+      { id: 'grp_5', name: 'Grupa 5 - ŚR 13:00 (A2+)', client: 'Profitroom', ratePerHour: 170, members: ['Bogusław Kotarski','Karol Karnowski','Milena Bręczewska','Magdalena Gawron'] },
+      { id: 'grp_6', name: 'Grupa 6 - WT 14:30 (B1+)', client: 'Profitroom', ratePerHour: 170, members: ['Mateusz Pyka','Szymon Mastalerz','Anna Zbąska','Andrzej Dybowski','Iwona Dawidowska','Patrycja Nowaczyk'] },
+      { id: 'grp_7', name: 'Grupa 7 - CZW 12:30 (B1+)', client: 'Profitroom', ratePerHour: 170, members: ['Mateusz Krawczyk','Ernest Warwas','Patryk Świontkowski','Maciej Mańkowski','Kamil Kowalski'] },
+      { id: 'grp_8', name: 'Grupa 8 - ŚR 11:30 (B2+)', client: 'Profitroom', ratePerHour: 170, members: ['Maciej Bogusiak','Martyna Mueller','Agnieszka Wlezień','Zuzanna Nawrocka','Alina Rybarczyk'] },
+      { id: 'grp_9', name: 'Grupa 9 - WT 8:30 (B2)', client: 'Profitroom', ratePerHour: 170, members: ['Magdalena Kurowska','Anna Wielgus-Miller','Agata Cieciura','Kwanchanok Pookmaitree','Izabela Jaśniak'] }
+    ],
+    groupAttendanceByMonth: {
+      '2026-11': {
+        grp_1: {
+          '2026-11-03': { 'Małgorzata Biniecka': 'present', 'Dawid Sikorski': 'present', 'Maciej Walczak': 'present', 'Dominik Koliński': 'present', 'Patryk Ulaszewski': 'present' },
+          '2026-11-10': { 'Małgorzata Biniecka': 'fire', 'Dawid Sikorski': 'vacation', 'Maciej Walczak': 'vacation', 'Dominik Koliński': 'present', 'Patryk Ulaszewski': 'present' },
+          '2026-11-17': { 'Małgorzata Biniecka': 'present', 'Dawid Sikorski': 'present', 'Maciej Walczak': 'present', 'Dominik Koliński': 'present', 'Patryk Ulaszewski': 'present' },
+          '2026-11-24': { 'Małgorzata Biniecka': 'present', 'Dawid Sikorski': 'present', 'Maciej Walczak': 'present', 'Dominik Koliński': 'fire', 'Patryk Ulaszewski': 'present' }
+        },
+        grp_2: {
+          '2026-11-06': { 'Mariusz Główka': 'fire', 'Rafał Nater': 'present', 'Katarzyna Przybyłek': 'meeting', 'Barbara Niestój': 'l4', 'Magdalena Marcisz': 'present' },
+          '2026-11-13': { 'Mariusz Główka': 'present', 'Rafał Nater': 'present', 'Katarzyna Przybyłek': 'present', 'Barbara Niestój': 'l4', 'Magdalena Marcisz': 'present' },
+          '2026-11-20': { 'Mariusz Główka': 'present', 'Rafał Nater': 'present', 'Katarzyna Przybyłek': 'present', 'Barbara Niestój': 'present', 'Magdalena Marcisz': 'present' },
+          '2026-11-27': { 'Mariusz Główka': 'present', 'Rafał Nater': 'present', 'Katarzyna Przybyłek': 'vacation', 'Barbara Niestój': 'l4', 'Magdalena Marcisz': 'absent' }
+        }
+      }
+    }
+  };
+}
+
+let appState = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return { ...defaultSeedState(), ...JSON.parse(raw) };
+  } catch (e) {}
+  const s = defaultSeedState();
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
+  return s;
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+  if (typeof fbPushNow === 'function' && fbUser) fbPushNow();
+}
+
+function uid(prefix) { return prefix + '_' + Math.random().toString(36).slice(2, 9); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function fmtPLN(n) { return Number(n || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zł'; }
+
+function currentYM() {
+  return `${appState.year}-${String(appState.month + 1).padStart(2, '0')}`;
+}
+
+function monthLabelPL(year, month) {
+  const names = ['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+  return `${names[month]} ${year}`;
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function bgClose(e, id) { if (e.target.id === id) closeModal(id); }
+function closeAuthOverlay() { document.getElementById('authOverlay').classList.add('hidden'); }
+
+function shiftMonth(delta) {
+  let m = appState.month + delta;
+  let y = appState.year;
+  if (m < 0) { m = 11; y--; }
+  if (m > 11) { m = 0; y++; }
+  appState.month = m;
+  appState.year = y;
+  saveState();
+  renderAll();
+}
+
+function setMainTab(tab) {
+  appState.activeTab = tab;
+  document.querySelectorAll('.bottom-nav .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  saveState();
+  renderAll();
+}
+
+function setScheduleSubTab(sub) {
+  appState.scheduleSubTab = sub;
+  saveState();
+  renderAll();
+}
+
+function ensureStudentSlots(stId) {
+  const ym = currentYM();
+  if (!appState.slotsByMonth[ym]) appState.slotsByMonth[ym] = {};
+  if (!Array.isArray(appState.slotsByMonth[ym][stId])) {
+    const st = appState.students.find(x => x.id === stId);
+    const count = st && st.isPair ? 2 : 4;
+    appState.slotsByMonth[ym][stId] = Array.from({ length: count }, () => ({ day: null, status: 'empty' }));
+  }
+  return appState.slotsByMonth[ym][stId];
+}
+
+function addStudentSlot(stId) {
+  const arr = ensureStudentSlots(stId);
+  const daysInM = new Date(appState.year, appState.month + 1, 0).getDate();
+  const lastDay = [...arr].reverse().find(x => x.day)?.day || 1;
+  const nextDay = Math.min(daysInM, lastDay + 7);
+  arr.push({ day: nextDay, status: 'present' });
+  saveState();
+  renderAll();
+  showToast('Dodano kolejny termin');
+}
+
+function removeStudentSlot(stId) {
+  const arr = ensureStudentSlots(stId);
+  if (arr.length <= 1) { showToast('Musi zostać przynajmniej jedno pole'); return; }
+  arr.pop();
+  saveState();
+  renderAll();
+  showToast('Usunięto ostatnie pole');
+}
+
+function cycleStudentSlotDay(stId, idx) {
+  const arr = ensureStudentSlots(stId);
+  const slot = arr[idx];
+  if (!slot) return;
+  const daysInM = new Date(appState.year, appState.month + 1, 0).getDate();
+  if (!slot.day) slot.day = 1;
+  else if (slot.day >= daysInM) slot.day = null;
+  else slot.day += 1;
+  saveState();
+  renderAll();
+}
+
+function cycleStudentSlotStatus(stId, idx) {
+  const arr = ensureStudentSlots(stId);
+  const slot = arr[idx];
+  if (!slot) return;
+  const curPos = IND_STATUS_CYCLE.findIndex(x => x.code === slot.status);
+  const next = IND_STATUS_CYCLE[(curPos + 1) % IND_STATUS_CYCLE.length];
+  slot.status = next.code;
+  if (next.code !== 'empty' && !slot.day) {
+    slot.day = new Date().getDate();
+  }
+  saveState();
+  renderAll();
+}
+
+function calcStudentCountAndTotal(st) {
+  const arr = ensureStudentSlots(st.id);
+  const activeLessons = arr.filter(x => x.status === 'present' || x.status === 'late').length;
+  return { count: activeLessons, total: activeLessons * Number(st.fee || 0) };
+}
+
+function openStudentModal(stId = '', defaultBilling = 'invoice') {
+  document.getElementById('editStudentId').value = stId;
+  if (stId) {
+    const st = appState.students.find(x => x.id === stId);
+    if (!st) return;
+    document.getElementById('studentModalTitle').textContent = 'Edytuj ucznia';
+    document.getElementById('btnDeleteStudent').style.display = 'inline-flex';
+    document.getElementById('stGroupName').value = st.groupName || '';
+    document.getElementById('stFullName').value = st.fullName || '';
+    document.getElementById('stFee').value = st.fee ?? 150;
+    document.getElementById('stDuration').value = st.duration ?? 60;
+    document.getElementById('stBillingType').value = st.billingType || 'invoice';
+    document.getElementById('stIsPair').value = st.isPair ? '1' : '0';
+  } else {
+    document.getElementById('studentModalTitle').textContent = 'Nowy uczeń indywidualny';
+    document.getElementById('btnDeleteStudent').style.display = 'none';
+    document.getElementById('stGroupName').value = '';
+    document.getElementById('stFullName').value = '';
+    document.getElementById('stFee').value = 150;
+    document.getElementById('stDuration').value = 60;
+    document.getElementById('stBillingType').value = defaultBilling;
+    document.getElementById('stIsPair').value = '0';
+  }
+  openModal('modalStudent');
+}
+
+function saveStudent() {
+  const groupName = document.getElementById('stGroupName').value.trim();
+  const fullName = document.getElementById('stFullName').value.trim();
+  if (!groupName || !fullName) { showToast('Podaj nazwę oraz imię i nazwisko'); return; }
+  const payload = {
+    groupName,
+    fullName,
+    fee: parseFloat(document.getElementById('stFee').value) || 0,
+    duration: parseInt(document.getElementById('stDuration').value, 10) || 60,
+    billingType: document.getElementById('stBillingType').value,
+    isPair: document.getElementById('stIsPair').value === '1'
+  };
+  const editId = document.getElementById('editStudentId').value;
+  if (editId) {
+    const st = appState.students.find(x => x.id === editId);
+    if (st) Object.assign(st, payload);
+    showToast('Zapisano zmiany');
+  } else {
+    const newId = uid('st');
+    appState.students.push({ id: newId, ...payload, invoiced: false });
+    ensureStudentSlots(newId);
+    showToast('Dodano ucznia');
+  }
+  saveState();
+  closeModal('modalStudent');
+  renderAll();
+}
+
+function deleteCurrentStudent() {
+  const id = document.getElementById('editStudentId').value;
+  if (!id) return;
+  appState.students = appState.students.filter(x => x.id !== id);
+  saveState();
+  closeModal('modalStudent');
+  renderAll();
+  showToast('Usunięto ucznia');
+}
+
+function ensureGroupMonthData(grpId) {
+  const ym = currentYM();
+  if (!appState.groupAttendanceByMonth[ym]) appState.groupAttendanceByMonth[ym] = {};
+  if (!appState.groupAttendanceByMonth[ym][grpId]) {
+    const defaultDays = {
+      'grp_1': ['2026-11-03','2026-11-10','2026-11-17','2026-11-24'],
+      'grp_2': ['2026-11-06','2026-11-13','2026-11-20','2026-11-27']
+    };
+    const mStr = String(appState.month + 1).padStart(2, '0');
+    const daysList = (ym === '2026-11' && defaultDays[grpId])
+      ? defaultDays[grpId]
+      : [1, 8, 15, 22].map(d => `${appState.year}-${mStr}-${String(d).padStart(2, '0')}`);
+    const obj = {};
+    daysList.forEach(dIso => { obj[dIso] = {}; });
+    appState.groupAttendanceByMonth[ym][grpId] = obj;
+  }
+  return appState.groupAttendanceByMonth[ym][grpId];
+}
+
+function selectGroup(grpId) {
+  appState.selectedGroupId = grpId;
+  const gData = ensureGroupMonthData(grpId);
+  const dates = Object.keys(gData).sort();
+  if (!dates.includes(appState.selectedGroupDate)) {
+    appState.selectedGroupDate = dates[0] || '';
+  }
+  saveState();
+  renderAll();
+}
+
+function selectGroupDate(dIso) {
+  appState.selectedGroupDate = dIso;
+  saveState();
+  renderAll();
+}
+
+function addGroupSessionDate(grpId) {
+  const gData = ensureGroupMonthData(grpId);
+  const dates = Object.keys(gData).sort();
+  const lastIso = dates[dates.length - 1];
+  let nextIso = '';
+  if (lastIso) {
+    const dt = new Date(lastIso + 'T12:00:00');
+    dt.setDate(dt.getDate() + 7);
+    nextIso = dt.toISOString().slice(0, 10);
+  } else {
+    const mStr = String(appState.month + 1).padStart(2, '0');
+    nextIso = `${appState.year}-${mStr}-01`;
+  }
+  if (!gData[nextIso]) gData[nextIso] = {};
+  appState.selectedGroupDate = nextIso;
+  saveState();
+  renderAll();
+  showToast(`Dodano termin: ${nextIso.slice(8, 10)}.${nextIso.slice(5, 7)}`);
+}
+
+function removeGroupSessionDate(grpId, dIso) {
+  const gData = ensureGroupMonthData(grpId);
+  const dates = Object.keys(gData).sort();
+  if (dates.length <= 1) { showToast('Musi zostać przynajmniej jeden termin'); return; }
+  delete gData[dIso];
+  const left = Object.keys(gData).sort();
+  if (appState.selectedGroupDate === dIso) appState.selectedGroupDate = left[0] || '';
+  saveState();
+  renderAll();
+  showToast('Usunięto termin zajęć grupowych');
+}
+
+function cycleGroupMemberStatus(grpId, memberName) {
+  const gData = ensureGroupMonthData(grpId);
+  const dIso = appState.selectedGroupDate || Object.keys(gData).sort()[0];
+  if (!dIso) return;
+  if (!gData[dIso]) gData[dIso] = {};
+  const cur = gData[dIso][memberName] || 'present';
+  const order = ATT_LEGEND.map(x => x.code);
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  gData[dIso][memberName] = next;
+  saveState();
+  renderAll();
+}
+
+function openGroupModal(grpId = '') {
+  document.getElementById('editGroupId').value = grpId;
+  if (grpId) {
+    const g = appState.groups.find(x => x.id === grpId);
+    if (!g) return;
+    document.getElementById('groupModalTitle').textContent = 'Edytuj grupę';
+    document.getElementById('btnDeleteGroup').style.display = 'inline-flex';
+    document.getElementById('grpName').value = g.name;
+    document.getElementById('grpClient').value = g.client || 'Profitroom';
+    document.getElementById('grpRatePerHour').value = g.ratePerHour ?? 170;
+    document.getElementById('grpMembersText').value = (g.members || []).join('
+');
+  } else {
+    document.getElementById('groupModalTitle').textContent = 'Nowa grupa';
+    document.getElementById('btnDeleteGroup').style.display = 'none';
+    document.getElementById('grpName').value = '';
+    document.getElementById('grpClient').value = 'Profitroom';
+    document.getElementById('grpRatePerHour').value = 170;
+    document.getElementById('grpMembersText').value = '';
+  }
+  openModal('modalGroup');
+}
+
+function saveGroup() {
+  const name = document.getElementById('grpName').value.trim();
+  if (!name) { showToast('Podaj nazwę grupy'); return; }
+  const members = document.getElementById('grpMembersText').value
+    .split(/
+?
+/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  const payload = {
+    name,
+    client: document.getElementById('grpClient').value.trim() || 'Profitroom',
+    ratePerHour: parseFloat(document.getElementById('grpRatePerHour').value) || 170,
+    members
+  };
+  const editId = document.getElementById('editGroupId').value;
+  if (editId) {
+    const g = appState.groups.find(x => x.id === editId);
+    if (g) Object.assign(g, payload);
+    showToast('Zapisano grupę');
+  } else {
+    const newId = uid('grp');
+    appState.groups.push({ id: newId, ...payload });
+    appState.selectedGroupId = newId;
+    ensureGroupMonthData(newId);
+    showToast('Dodano nową grupę');
+  }
+  saveState();
+  closeModal('modalGroup');
+  renderAll();
+}
+
+function deleteCurrentGroup() {
+  const id = document.getElementById('editGroupId').value;
+  if (!id || appState.groups.length <= 1) return;
+  appState.groups = appState.groups.filter(x => x.id !== id);
+  if (appState.selectedGroupId === id) appState.selectedGroupId = appState.groups[0].id;
+  saveState();
+  closeModal('modalGroup');
+  renderAll();
+  showToast('Usunięto grupę');
+}
+
+function openAddMemberModal(grpId) {
+  document.getElementById('addMemberGroupId').value = grpId;
+  document.getElementById('newMemberNameInput').value = '';
+  openModal('modalAddMember');
+  setTimeout(() => document.getElementById('newMemberNameInput').focus(), 50);
+}
+
+function confirmAddMember() {
+  const grpId = document.getElementById('addMemberGroupId').value;
+  const name = document.getElementById('newMemberNameInput').value.trim();
+  if (!name) { showToast('Wpisz imię i nazwisko'); return; }
+  const g = appState.groups.find(x => x.id === grpId);
+  if (!g) return;
+  if (!g.members.includes(name)) g.members.push(name);
+  saveState();
+  closeModal('modalAddMember');
+  renderAll();
+  showToast(`Dodano: ${name}`);
+}
+
+function removeGroupMember(grpId, memberName) {
+  const g = appState.groups.find(x => x.id === grpId);
+  if (!g) return;
+  g.members = g.members.filter(m => m !== memberName);
+  saveState();
+  renderAll();
+  showToast(`Usunięto: ${memberName}`);
+}
+
+
+let inlineEditState = { studentId: null, groupId: null };
+
+function startInlineStudentFee(stId) {
+  inlineEditState.studentId = stId;
+  renderAll();
+  setTimeout(() => {
+    const inp = document.getElementById('inlineFee_' + stId);
+    if (inp) { inp.focus(); inp.select(); }
+  }, 30);
+}
+
+function commitInlineStudentFee(stId, rawVal) {
+  const st = appState.students.find(x => x.id === stId);
+  const parsed = parseFloat(String(rawVal ?? '').replace(',', '.'));
+  if (st && !isNaN(parsed) && parsed >= 0) {
+    st.fee = parsed;
+    saveState();
+    showToast(`Zmieniono kwotę na ${fmtPLN(parsed)}`);
+  }
+  inlineEditState.studentId = null;
+  renderAll();
+}
+
+function startInlineGroupRate(grpId) {
+  inlineEditState.groupId = grpId;
+  renderAll();
+  setTimeout(() => {
+    const inp = document.getElementById('inlineGrpRate_' + grpId);
+    if (inp) { inp.focus(); inp.select(); }
+  }, 30);
+}
+
+function commitInlineGroupRate(grpId, rawVal) {
+  const grp = appState.groups.find(x => x.id === grpId);
+  const parsed = parseFloat(String(rawVal ?? '').replace(',', '.'));
+  if (grp && !isNaN(parsed) && parsed >= 0) {
+    grp.ratePerHour = parsed;
+    saveState();
+    showToast(`Zmieniono stawkę grupy na ${fmtPLN(parsed)} / 1h`);
+  }
+  inlineEditState.groupId = null;
+  renderAll();
+}
+
+const PENCIL_SVG = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+
+function renderStudentCard(st) {
+  const arr = ensureStudentSlots(st.id);
+  const { count, total } = calcStudentCountAndTotal(st);
+  const isStruck = !!st.invoiced;
+  const billingBadge = st.billingType === 'invoice'
+    ? '<span class="badge b-inv">Faktura</span>'
+    : '<span class="badge b-cash">Ewidencja bezrachunkowa</span>';
+  const pairBadge = st.isPair ? '<span class="badge b-pair">Para</span>' : '';
+
+  const slotsHtml = arr.map((slot, idx) => {
+    const dayTxt = slot.day ? String(slot.day) : '+ dzień';
+    const stMeta = IND_STATUS_CYCLE.find(x => x.code === slot.status) || IND_STATUS_CYCLE[2];
+    return `
+      <div class="slot-pair-cell">
+        <button type="button" class="slot-day-btn num" onclick="cycleStudentSlotDay('${st.id}', ${idx})" title="Kliknij, aby zmienić dzień miesiąca">${esc(dayTxt)}</button>
+        <button type="button" class="slot-status-btn ${stMeta.cls}" onclick="cycleStudentSlotStatus('${st.id}', ${idx})" title="Kliknij, aby przełączyć: Present / Late cancellation / Empty">${esc(stMeta.label)}</button>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="ind-card ${isStruck ? 'invoiced-done' : ''}">
+      <div class="ind-top">
+        <div>
+          <div class="ind-name ${isStruck ? 'struck' : ''}">${esc(st.groupName)} <span class="card-sub" style="font-weight:700;">· ${esc(st.fullName)}</span></div>
+          <div class="ind-sub">
+            ${billingBadge}
+            ${pairBadge}
+            <span class="fee-inline-wrap num">
+              <span>Stawka:</span>
+              ${inlineEditState.studentId === st.id
+                ? `<input type="number" step="1" min="0" id="inlineFee_${st.id}" class="fee-inline-input num" value="${esc(st.fee)}" onkeydown="if(event.key==='Enter'){event.preventDefault();commitInlineStudentFee('${st.id}',this.value);}else if(event.key==='Escape'){inlineEditState.studentId=null;renderAll();}" onblur="commitInlineStudentFee('${st.id}',this.value)" />`
+                : `<strong>${fmtPLN(st.fee)}</strong><button type="button" class="fee-edit-btn" onclick="startInlineStudentFee('${st.id}')" title="Zmień kwotę za zajęcia">${PENCIL_SVG}</button>`}
+              <span>(${st.duration}')</span>
+            </span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" onclick="openStudentModal('${st.id}')">Edytuj</button>
+      </div>
+      <div class="slots-grid-wrap">
+        <div class="slots-grid">${slotsHtml}</div>
+        <div class="slot-adj-group">
+          <button type="button" class="step-btn" onclick="addStudentSlot('${st.id}')" title="Dodaj kolejny termin">+</button>
+          <button type="button" class="step-btn" onclick="removeStudentSlot('${st.id}')" title="Usuń ostatnie pole">-</button>
+        </div>
+      </div>
+      <div class="ind-footer">
+        <span class="card-sub num">Zajęć w miesiącu: <strong>${count}</strong> × ${fmtPLN(st.fee)}</span>
+        <strong class="num" style="font-size:15px;">${fmtPLN(total)}</strong>
+      </div>
+    </div>`;
+}
+
+function renderScheduleView() {
+  const isInd = appState.scheduleSubTab === 'individual';
+  const invStudents = appState.students.filter(s => s.billingType === 'invoice');
+  const cashStudents = appState.students.filter(s => s.billingType !== 'invoice');
+
+  const indSumAll = appState.students.reduce((sum, s) => sum + calcStudentCountAndTotal(s).total, 0);
+  const indLessonsAll = appState.students.reduce((sum, s) => sum + calcStudentCountAndTotal(s).count, 0);
+
+  const grp = appState.groups.find(g => g.id === appState.selectedGroupId) || appState.groups[0];
+  const gData = grp ? ensureGroupMonthData(grp.id) : {};
+  const gDates = Object.keys(gData).sort();
+  const activeDate = gDates.includes(appState.selectedGroupDate) ? appState.selectedGroupDate : (gDates[0] || '');
+  const grpHours = gDates.length;
+  const grpSum = grp ? grpHours * Number(grp.ratePerHour || 170) : 0;
+
+  let bodyHtml = '';
+  if (isInd) {
+    bodyHtml = `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Zajęcia indywidualne · ${esc(monthLabelPL(appState.year, appState.month))}</div>
+            <div class="card-sub">Kliknij dzień lub status (Present / Late cancellation / Empty) · + / - dodaje lub usuwa równe kolumny</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openStudentModal('', 'invoice')">+ Nowy uczeń</button>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-box"><small>Kursanci</small><strong class="num">${appState.students.length}</strong></div>
+          <div class="kpi-box"><small>Zaliczone zajęcia</small><strong class="num">${indLessonsAll}</strong></div>
+          <div class="kpi-box"><small>Faktura (ind.)</small><strong class="num text-ok">${fmtPLN(invStudents.reduce((a, b) => a + calcStudentCountAndTotal(b).total, 0))}</strong></div>
+          <div class="kpi-box"><small>Razem indywidualne</small><strong class="num">${fmtPLN(indSumAll)}</strong></div>
+        </div>
+      </div>
+
+      <div class="section-divider">
+        <span>Na fakturę (${invStudents.length})</span>
+        <button type="button" class="btn btn-soft btn-sm" onclick="openStudentModal('', 'invoice')">+ Dodaj na fakturę</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:9px;">
+        ${invStudents.length ? invStudents.map(renderStudentCard).join('') : '<div class="card empty-state">Brak uczniów na fakturę</div>'}
+      </div>
+
+      <div class="section-divider">
+        <span>Ewidencja bezrachunkowa (${cashStudents.length})</span>
+        <button type="button" class="btn btn-soft btn-sm" onclick="openStudentModal('', 'cashless')">+ Dodaj do ewidencji</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:9px;">
+        ${cashStudents.length ? cashStudents.map(renderStudentCard).join('') : '<div class="card empty-state">Brak uczniów w ewidencji bezrachunkowej</div>'}
+      </div>`;
+  } else {
+    const chipsHtml = appState.groups.map(g =>
+      `<button type="button" class="chip ${grp && g.id === grp.id ? 'active' : ''}" onclick="selectGroup('${g.id}')">${esc(g.name)}</button>`
+    ).join('');
+
+    const dateChipsHtml = gDates.map(dIso => {
+      const shortD = `${dIso.slice(8, 10)}.${dIso.slice(5, 7)}`;
+      return `<button type="button" class="grp-date-chip num ${dIso === activeDate ? 'active' : ''}" onclick="selectGroupDate('${dIso}')">${shortD}</button>`;
+    }).join('');
+
+    const dayAttMap = (activeDate && gData[activeDate]) ? gData[activeDate] : {};
+    const membersHtml = grp && grp.members.length ? grp.members.map(mName => {
+      const code = dayAttMap[mName] || 'present';
+      const meta = ATT_LEGEND.find(x => x.code === code) || ATT_LEGEND[0];
+      return `
+        <div class="member-row">
+          <div class="member-name">${esc(mName)}</div>
+          <button type="button" class="att-quick-btn ${meta.cls}" onclick="cycleGroupMemberStatus('${grp.id}', '${esc(mName).replace(/'/g, "\'")}')" title="Kliknij, aby zmienić status obecności">
+            <span>${meta.icon}</span>
+            <span>${esc(meta.label)}</span>
+          </button>
+          <button type="button" class="step-btn" onclick="removeGroupMember('${grp.id}', '${esc(mName).replace(/'/g, "\'")}')" title="Usuń z grupy">&times;</button>
+        </div>`;
+    }).join('') : '<div class="empty-state">Brak członków w tej grupie</div>';
+
+    const legendHtml = ATT_LEGEND.map(item =>
+      `<div class="legend-pill"><span>${item.icon}</span><span>= ${esc(item.label)}</span></div>`
+    ).join('');
+
+    bodyHtml = `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Zajęcia grupowe · ${esc(monthLabelPL(appState.year, appState.month))}</div>
+            <div class="card-sub">Stawka grupowa: <strong>170 zł / 1h za grupę</strong> · + / - dodaje lub usuwa terminy</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openGroupModal()">+ Nowa grupa</button>
+        </div>
+        <div class="scroll-row">${chipsHtml}</div>
+      </div>
+
+      ${grp ? `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">${esc(grp.name)}</div>
+            <div class="card-sub">${esc(grp.client || 'Profitroom')} · Stawka: <span class="fee-inline-wrap num">
+              ${inlineEditState.groupId === grp.id
+                ? `<input type="number" step="1" min="0" id="inlineGrpRate_${grp.id}" class="fee-inline-input num" value="${esc(grp.ratePerHour || 170)}" onkeydown="if(event.key==='Enter'){event.preventDefault();commitInlineGroupRate('${grp.id}',this.value);}else if(event.key==='Escape'){inlineEditState.groupId=null;renderAll();}" onblur="commitInlineGroupRate('${grp.id}',this.value)" />`
+                : `<strong>${fmtPLN(grp.ratePerHour || 170)}</strong><button type="button" class="fee-edit-btn" onclick="startInlineGroupRate('${grp.id}')" title="Zmień stawkę za 1h za grupę">${PENCIL_SVG}</button>`}
+              <span>/ 1h</span>
+            </span> · Godzin w miesiącu: <strong class="num">${grpHours}h</strong> = <strong class="num text-ok">${fmtPLN(grpSum)}</strong></div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-soft btn-sm" onclick="openAddMemberModal('${grp.id}')">+ Członek</button>
+            <button type="button" class="btn btn-soft btn-sm" onclick="openGroupModal('${grp.id}')">Edytuj grupę</button>
+          </div>
+        </div>
+
+        <div class="grp-dates-bar" style="margin-bottom:12px;">
+          <span class="card-sub" style="font-weight:800;">Terminy:</span>
+          ${dateChipsHtml}
+          <button type="button" class="step-btn" onclick="addGroupSessionDate('${grp.id}')" title="Dodaj termin">+</button>
+          ${activeDate && gDates.length > 1 ? `<button type="button" class="step-btn" onclick="removeGroupSessionDate('${grp.id}', '${activeDate}')" title="Usuń wybrany termin">-</button>` : ''}
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          ${membersHtml}
+        </div>
+      </div>` : ''}
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:10px;">Legenda obecności</div>
+        <div class="legend-grid">${legendHtml}</div>
+      </div>`;
+  }
+
+  return `
+    <div class="seg-tabs">
+      <button type="button" class="seg-btn ${isInd ? 'active' : ''}" onclick="setScheduleSubTab('individual')">Indywidualni (${appState.students.length})</button>
+      <button type="button" class="seg-btn ${!isInd ? 'active' : ''}" onclick="setScheduleSubTab('groups')">Grupy (${appState.groups.length})</button>
+    </div>
+    ${bodyHtml}`;
+}
+
+function renderStagePlaceholder(title, desc, nextStageText) {
+  return `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">${esc(title)}</div>
+          <div class="card-sub">${esc(desc)}</div>
+        </div>
+        <span class="badge b-pair">${esc(nextStageText)}</span>
+      </div>
+      <div class="empty-state">Ten moduł wdrożymy w kolejnym etapie po uruchomieniu Etapu 1.</div>
+      <div style="text-align:center;">
+        <button type="button" class="btn btn-primary btn-sm" onclick="setMainTab('schedule')">Wróć do Grafiku</button>
+      </div>
+    </div>`;
+}
+
+function renderAll() {
+  document.documentElement.setAttribute('data-theme', appState.theme);
+  document.getElementById('topMonthLabel').textContent = monthLabelPL(appState.year, appState.month);
+  document.querySelectorAll('.bottom-nav .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === appState.activeTab));
+
+  const subEl = document.getElementById('topbarSub');
+  const root = document.getElementById('mainRoot');
+
+  if (appState.activeTab === 'schedule') {
+    subEl.textContent = `Etap 1 · Grafik · ${monthLabelPL(appState.year, appState.month)}`;
+    root.innerHTML = renderScheduleView();
+  } else if (appState.activeTab === 'billing') {
+    subEl.textContent = 'Etap 2 · Rozliczenia miesięczne i WhatsApp';
+    root.innerHTML = renderStagePlaceholder('Rozliczenia miesięczne i kwitek WhatsApp', 'Automatyczne podliczanie zajęć × stawka, formułki KSeF i bezrachunkowe.', 'Etap 2');
+  } else if (appState.activeTab === 'finances') {
+    subEl.textContent = 'Etap 3 · Finanse JDG i próg 32%';
+    root.innerHTML = renderStagePlaceholder('Finanse JDG i symulator progu 32%', 'Przychody, koszty oraz prognoza progu 120 000 zł na bazie zafakturowanych miesięcy.', 'Etap 3');
+  } else {
+    subEl.textContent = 'Etap 4 · Analizy i wykresy';
+    root.innerHTML = renderStagePlaceholder('Statystyki obecności, płatności i wykresy', 'Interaktywne wykresy obecności i przychodów w wybranym okresie.', 'Etap 4');
+  }
+}
+
+function openThemeModal() {
+  const mk = arr => arr.map(t => `
+    <button type="button" class="theme-opt ${appState.theme===t.id?'active':''}" onclick="applyTheme('${t.id}')">
+      <span class="swatch" style="background:${t.swatch}"></span>
+      <span>${t.name}</span>
+    </button>`).join('');
+  document.getElementById('lightThemesGrid').innerHTML = mk(THEMES.light);
+  document.getElementById('darkThemesGrid').innerHTML = mk(THEMES.dark);
+  openModal('modalTheme');
+}
+
+function applyTheme(id) {
+  appState.theme = id;
+  document.documentElement.setAttribute('data-theme', id);
+  saveState();
+  openThemeModal();
+}
+
+function openCloudModal() {
+  openModal('modalCloud');
+}
+
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `fore-szkola-etap1-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Pobrano kopię JSON');
+}
+
+function importBackup(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      appState = { ...defaultSeedState(), ...parsed };
+      saveState();
+      closeModal('modalTheme');
+      renderAll();
+      showToast('Wczytano dane');
+    } catch (err) {
+      showToast('Błędny plik JSON');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDYzHPuE6Ypq2jVyd1tHLSadWmzNbLDK7A",
+  authDomain: "organizer-pl.firebaseapp.com",
+  projectId: "organizer-pl",
+  storageBucket: "organizer-pl.firebasestorage.app",
+  messagingSenderId: "174669616884",
+  appId: "1:174669616884:web:ccd6102350749101cd30a1",
+  measurementId: "G-FP6LEYE9S8"
+};
+
+let fbAuth = null, fbDb = null, fbUser = null, fbApplying = false;
+
+function setCloudBadge(mode, text) {
+  const dot = document.getElementById('syncDot');
+  const lbl = document.getElementById('syncLabel');
+  if (dot) dot.className = 'sync-dot ' + mode;
+  if (lbl) lbl.textContent = text;
+}
+
+function fbPushNow() {
+  if (!fbDb || !fbUser || fbApplying) return;
+  setCloudBadge('busy', 'Zapis...');
+  fbDb.collection('foremant_school').doc('main').set({
+    payload: JSON.stringify(appState),
+    updatedBy: fbUser.email || '',
+    updatedAt: Date.now()
+  }).then(() => setCloudBadge('ok', 'Online')).catch(() => setCloudBadge('err', 'Błąd'));
+}
+
+function fbLogin() {
+  const email = (document.getElementById('authEmail').value || '').trim();
+  const pass = document.getElementById('authPass').value || '';
+  const errBox = document.getElementById('authError');
+  errBox.classList.remove('show');
+  if (!fbAuth || !email || !pass) {
+    errBox.textContent = 'Wpisz e-mail i hasło.';
+    errBox.classList.add('show');
+    return;
+  }
+  fbAuth.signInWithEmailAndPassword(email, pass).then(() => {
+    document.getElementById('authOverlay').classList.add('hidden');
+  }).catch(err => {
+    errBox.textContent = err && err.message ? err.message : 'Błąd logowania';
+    errBox.classList.add('show');
+  });
+}
+
+(function init() {
+  document.getElementById('topForeLogo').innerHTML = FORE_LOGO_SVG;
+  document.getElementById('authForeLogo').innerHTML = FORE_LOGO_SVG;
+  renderAll();
+
+  if (typeof firebase !== 'undefined') {
+    try {
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      fbAuth = firebase.auth();
+      fbDb = firebase.firestore();
+      fbAuth.onAuthStateChanged(user => {
+        fbUser = user;
+        if (user) {
+          setCloudBadge('busy', 'Łączenie...');
+          fbDb.collection('foremant_school').doc('main').onSnapshot(snap => {
+            if (!snap.exists) { fbPushNow(); return; }
+            const d = snap.data() || {};
+            if (typeof d.payload === 'string') {
+              try {
+                const remote = JSON.parse(d.payload);
+                fbApplying = true;
+                appState = { ...defaultSeedState(), ...remote };
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+                renderAll();
+                fbApplying = false;
+                setCloudBadge('ok', 'Online');
+              } catch (e) { fbApplying = false; }
+            }
+          }, () => setCloudBadge('err', 'Brak dostępu'));
+        } else {
+          setCloudBadge('', 'Lokalnie');
+        }
+      });
+    } catch (e) {
+      setCloudBadge('', 'Lokalnie');
+    }
+  }
+})();
+</script>
+</body>
+  </html>
