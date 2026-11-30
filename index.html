@@ -477,53 +477,52 @@
     padding-top: 8px; border-top: 1px dashed var(--border);
   }
 
-  .con-company-card {
-    background: var(--glass-input); border: 1.5px solid var(--border);
-    border-radius: var(--radius); padding: 14px;
-    display: flex; flex-direction: column; gap: 10px;
-    transition: border-color 0.15s;
+  .con-search-box {
+    margin: 10px 0 6px;
+    position: relative;
   }
-  .con-company-card:hover { border-color: var(--accent); }
-  .con-company-head-btn {
-    width: 100%; border: none; background: transparent; color: inherit;
-    font-family: inherit; text-align: left; cursor: pointer;
-    display: flex; flex-direction: column; gap: 8px; padding: 0;
+  .con-search-input {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 13px;
+    border: 1.5px solid var(--border);
+    background: var(--glass-strong);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
   }
-  .con-company-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  .con-search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
   }
-  .con-expand-hint {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 12px; font-weight: 800; color: var(--accent);
-    background: var(--accent-soft); padding: 4px 10px; border-radius: 999px;
+  .con-pick-strip {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    margin-top: 8px;
   }
-  .con-subgroups-list {
-    display: flex; flex-direction: column; gap: 8px;
-    padding-top: 10px; border-top: 1px dashed var(--border);
+  .con-pick-pill {
+    border: 1.5px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+    font-family: inherit; font-size: 12px; font-weight: 800;
+    padding: 6px 11px; border-radius: 999px; cursor: pointer;
+    transition: all 0.14s;
   }
-  .con-subgroup-row {
-    background: var(--glass); border: 1px solid var(--border);
-    border-radius: 14px; padding: 11px 12px;
-    display: flex; flex-direction: column; gap: 6px;
+  .con-pick-pill:hover, .con-pick-pill.selected {
+    background: var(--accent); color: #fff;
   }
-  .con-sub-grid {
-    display: grid;
-    grid-template-columns: minmax(140px, 1.35fr) minmax(112px, 0.9fr) minmax(82px, 0.6fr);
-    gap: 8px; align-items: center;
+  .con-card.matched {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow);
   }
-  .con-inline-cell {
-    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-    font-size: 13.5px; font-weight: 800; white-space: nowrap;
-  }
-  .con-inline-input {
-    width: 74px; padding: 3px 6px; border-radius: 8px;
-    border: 1.5px solid var(--accent); background: var(--glass-strong);
-    color: var(--text); font-family: inherit; font-size: 12.5px; font-weight: 800;
-    text-align: center; outline: none;
-  }
-  .con-override-tag {
-    font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
-    background: var(--warn-soft); color: var(--warn);
+  .con-hl {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-radius: 5px;
+    padding: 0 3px;
+    font-weight: 900;
   }
 
   /* ROZLICZENIA v6 */
@@ -4114,355 +4113,372 @@ renderAll = function() {
   }
 })();
 
-if (!Array.isArray(appState.expandedCompanies)) appState.expandedCompanies = ['Profitroom'];
-if (!appState.companySettings) appState.companySettings = {};
-if (!appState.conInlineEdit) appState.conInlineEdit = { key: null, field: null };
+if (!appState.conSearch) appState.conSearch = '';
+if (!appState.conPickedId) appState.conPickedId = '';
+if (!appState.histPersonFilter) appState.histPersonFilter = '';
 
-(function ensureGroupDefaultsV13() {
-  (appState.groups || []).forEach(g => {
-    if (!g.durationPerSession) g.durationPerSession = 60;
-    const comp = (g.client || 'Profitroom').trim() || 'Profitroom';
-    if (!appState.companySettings[comp]) {
-      appState.companySettings[comp] = {
-        ratePerHour: Number(g.ratePerHour || 170),
-        durationPerSession: Number(g.durationPerSession || 60),
-        billingType: g.billingType || 'invoice'
-      };
-    }
-    if (typeof g.customRate === 'undefined') g.customRate = false;
-    if (typeof g.customDuration === 'undefined') g.customDuration = false;
-  });
-})();
+let _conSearchFocusRestore = false;
 
-function toggleCompanyExpand(compName) {
-  if (!Array.isArray(appState.expandedCompanies)) appState.expandedCompanies = [];
-  const idx = appState.expandedCompanies.indexOf(compName);
-  if (idx === -1) appState.expandedCompanies.push(compName);
-  else appState.expandedCompanies.splice(idx, 1);
+function onConSearchInput(val) {
+  appState.conSearch = val || '';
+  if (!appState.conSearch.trim()) {
+    appState.conPickedId = '';
+  }
+  _conSearchFocusRestore = true;
   saveState();
   renderAll();
 }
 
-function startConInline(key, field) {
-  appState.conInlineEdit = { key, field };
+function pickSearchedContractor(id) {
+  appState.conPickedId = (appState.conPickedId === id) ? '' : id;
+  saveState();
   renderAll();
   setTimeout(() => {
-    const inp = document.getElementById('conInlineInp_' + key + '_' + field);
-    if (inp) { inp.focus(); inp.select(); }
-  }, 25);
+    const el = document.getElementById('conCard_' + id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 40);
 }
 
-function cancelConInline() {
-  appState.conInlineEdit = { key: null, field: null };
-  renderAll();
-}
-
-function commitConInline(targetKind, targetId, field, rawVal) {
-  const numVal = parseFloat(String(rawVal ?? '').replace(',', '.'));
-  if (!isNaN(numVal) && numVal >= 0) {
-    if (targetKind === 'company') {
-      const compName = targetId;
-      if (!appState.companySettings[compName]) {
-        appState.companySettings[compName] = { ratePerHour: 170, durationPerSession: 60, billingType: 'invoice' };
-      }
-      if (field === 'rate') {
-        appState.companySettings[compName].ratePerHour = numVal;
-        (appState.groups || []).forEach(g => {
-          const gc = (g.client || 'Profitroom').trim() || 'Profitroom';
-          if (gc === compName && !g.customRate) {
-            g.ratePerHour = numVal;
-          }
-        });
-        showToast(`Zaktualizowano stawkę dla firmy ${compName}: ${fmtPLN(numVal)}`);
-      } else if (field === 'duration') {
-        const durInt = Math.max(15, Math.round(numVal));
-        appState.companySettings[compName].durationPerSession = durInt;
-        (appState.groups || []).forEach(g => {
-          const gc = (g.client || 'Profitroom').trim() || 'Profitroom';
-          if (gc === compName && !g.customDuration) {
-            g.durationPerSession = durInt;
-          }
-        });
-        showToast(`Zaktualizowano czas dla firmy ${compName}: ${durInt}'`);
-      }
-    } else if (targetKind === 'group') {
-      const g = (appState.groups || []).find(x => x.id === targetId);
-      if (g) {
-        if (field === 'rate') {
-          g.ratePerHour = numVal;
-          g.customRate = true;
-          showToast(`Zmieniono stawkę grupy: ${fmtPLN(numVal)}`);
-        } else if (field === 'duration') {
-          g.durationPerSession = Math.max(15, Math.round(numVal));
-          g.customDuration = true;
-          showToast(`Zmieniono czas grupy: ${g.durationPerSession}'`);
-        }
-      }
-    }
-    saveState();
-  }
-  appState.conInlineEdit = { key: null, field: null };
-  renderAll();
-}
-
-function resetGroupToCompanyDefaults(grpId) {
-  const g = (appState.groups || []).find(x => x.id === grpId);
-  if (!g) return;
-  const compName = (g.client || 'Profitroom').trim() || 'Profitroom';
-  const cfg = appState.companySettings[compName] || { ratePerHour: 170, durationPerSession: 60 };
-  g.ratePerHour = Number(cfg.ratePerHour ?? 170);
-  g.durationPerSession = Number(cfg.durationPerSession ?? 60);
-  g.customRate = false;
-  g.customDuration = false;
+function onHistPersonChange(val) {
+  appState.histPersonFilter = val || '';
   saveState();
   renderAll();
-  showToast('Przywrócono ustawienia firmy dla grupy');
 }
 
-/* Extend openContractorModal and saveContractor to support editing a whole company or individual group overrides */
-const _prevOpenContractorV13 = openContractorModal;
-openContractorModal = function(kind = 'individual', id = '', defaultBilling = 'invoice') {
-  if (kind === 'company') {
-    const compName = id || 'Profitroom';
-    const cfg = appState.companySettings[compName] || { ratePerHour: 170, durationPerSession: 60, billingType: 'invoice' };
-    document.getElementById('editContractorKind').value = 'company';
-    document.getElementById('editContractorId').value = compName;
-    document.getElementById('conLessonKind').value = 'group';
-    document.getElementById('conBillingType').value = cfg.billingType || 'invoice';
-    onConLessonKindChange();
-    document.getElementById('contractorModalTitle').textContent = `Edytuj firmę: ${compName}`;
-    document.getElementById('btnDeleteContractor').style.display = 'none';
-    document.getElementById('conGrpName').value = compName;
-    document.getElementById('conGrpCompany').value = compName;
-    document.getElementById('conGrpRate').value = cfg.ratePerHour ?? 170;
-    const grpMembersSample = (appState.groups || []).filter(g => ((g.client || 'Profitroom').trim() || 'Profitroom') === compName);
-    document.getElementById('conGrpMembers').value = grpMembersSample.map(g => g.name).join('\n');
-    openModal('modalContractor');
-    return;
-  }
-  _prevOpenContractorV13(kind, id, defaultBilling);
-};
+function stripDiacritics(str) {
+  return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
 
-const _prevSaveContractorV13 = saveContractor;
-saveContractor = function() {
-  const editKind = document.getElementById('editContractorKind').value;
-  const editId = document.getElementById('editContractorId').value;
-  if (editKind === 'company') {
-    const newCompName = (document.getElementById('conGrpCompany').value || document.getElementById('conGrpName').value || '').trim() || 'Profitroom';
-    const newRate = parseFloat(document.getElementById('conGrpRate').value) || 170;
-    const billingType = document.getElementById('conBillingType').value;
-    appState.companySettings[newCompName] = {
-      ratePerHour: newRate,
-      durationPerSession: appState.companySettings[editId]?.durationPerSession || 60,
-      billingType
-    };
-    (appState.groups || []).forEach(g => {
-      const oldComp = (g.client || 'Profitroom').trim() || 'Profitroom';
-      if (oldComp === editId) {
-        g.client = newCompName;
-        g.billingType = billingType;
-        if (!g.customRate) g.ratePerHour = newRate;
-      }
+function getSurnameSortKey(item) {
+  const parts = String(item.name || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    const surname = parts[parts.length - 1];
+    const given = parts.slice(0, -1).join(' ');
+    return `${stripDiacritics(surname)} ${stripDiacritics(given)}`;
+  }
+  return stripDiacritics(item.name || '');
+}
+
+function getCompanySortKey(item) {
+  const comp = String(item.company || '').trim();
+  const gName = String(item.name || '').trim();
+  return stripDiacritics(comp ? `${comp} ${gName}` : gName);
+}
+
+function highlightMatchText(text, query) {
+  const raw = String(text || '');
+  const q = String(query || '').trim();
+  if (!q) return esc(raw);
+
+  const nRaw = stripDiacritics(raw);
+  const nQ = stripDiacritics(q);
+  const idx = nRaw.indexOf(nQ);
+  if (idx === -1) return esc(raw);
+
+  const before = raw.slice(0, idx);
+  const match = raw.slice(idx, idx + q.length);
+  const after = raw.slice(idx + q.length);
+  return `${esc(before)}<span class="con-hl">${esc(match)}</span>${esc(after)}`;
+}
+
+function matchesContractorQuery(item, query) {
+  const q = String(query || '').trim();
+  if (!q) return true;
+  const nQ = stripDiacritics(q);
+  const parts = String(item.name || '').trim().split(/\s+/).filter(Boolean);
+  const surname = parts.length >= 2 ? parts[parts.length - 1] : '';
+  const given = parts.length >= 2 ? parts.slice(0, -1).join(' ') : (parts[0] || '');
+  const hay = [item.name, surname, given, item.company].filter(Boolean).map(stripDiacritics).join(' | ');
+  return hay.includes(nQ);
+}
+
+/* Historia: wybór osoby lub grupy + data po prawej dla dnia/tygodnia/miesiąca */
+collectAllLessonEvents = function() {
+  const events = [];
+  Object.entries(appState.slotsByMonth || {}).forEach(([ym, stMap]) => {
+    Object.entries(stMap || {}).forEach(([stId, slots]) => {
+      const st = appState.students.find(x => x.id === stId);
+      if (!st || !Array.isArray(slots)) return;
+      slots.forEach(slot => {
+        if (slot.status !== 'present' && slot.status !== 'late') return;
+        const iso = slotToISO(slot, ym);
+        if (!iso) return;
+        events.push({
+          date: iso,
+          kind: 'individual',
+          personKey: 'st:' + st.fullName,
+          personLabel: st.fullName,
+          title: st.fullName,
+          sub: `${slot.status === 'late' ? 'Late cancellation' : 'Present'} · ${st.duration}' · ${st.isPair ? 'Para / duet' : 'Indywidualne'}`,
+          isInvoice: st.billingType === 'invoice',
+          amount: Number(st.fee || 0)
+        });
+      });
     });
-    if (Array.isArray(appState.expandedCompanies)) {
-      appState.expandedCompanies = appState.expandedCompanies.map(x => x === editId ? newCompName : x);
-    }
-    saveState();
-    closeModal('modalContractor');
-    renderAll();
-    showToast(`Zaktualizowano firmę ${newCompName}`);
-    return;
-  }
-  _prevSaveContractorV13();
-};
-
-/* Override renderContractorsView with Company parent card (e.g. Profitroom) expanding into groups + inline pencil edits */
-renderContractorsView = function() {
-  const cf = appState.conFilter || 'all';
-  const indRows = appState.students.map(st => ({
-    id: st.id,
-    kind: 'individual',
-    name: st.fullName,
-    rateLabel: fmtPLN(st.fee),
-    timeLabel: `${st.duration}'`,
-    lessonBadge: st.isPair ? 'Indywidualne · Para' : 'Indywidualne',
-    billingType: st.billingType || 'invoice',
-    extraInfo: st.isPair ? 'Duet' : ''
-  }));
-
-  // Group all groups under their parent company (e.g. Profitroom)
-  const companyMap = new Map();
-  (appState.groups || []).forEach(g => {
-    const compName = (g.client || 'Profitroom').trim() || 'Profitroom';
-    if (!companyMap.has(compName)) companyMap.set(compName, []);
-    companyMap.get(compName).push(g);
   });
 
-  const companyCards = [];
-  if (cf === 'all' || cf === 'group' || cf === 'invoice' || cf === 'cashless') {
-    Array.from(companyMap.entries()).forEach(([compName, grps]) => {
-      const matchingGrps = grps.filter(g => {
-        if (cf === 'invoice') return (g.billingType || 'invoice') === 'invoice';
-        if (cf === 'cashless') return (g.billingType || 'invoice') !== 'invoice';
-        return true;
+  Object.entries(appState.groupAttendanceByMonth || {}).forEach(([ym, gMap]) => {
+    Object.entries(gMap || {}).forEach(([grpId, dateMap]) => {
+      const grp = appState.groups.find(x => x.id === grpId);
+      if (!grp || !dateMap) return;
+      Object.entries(dateMap).forEach(([dIso, attMap]) => {
+        if (!dIso || !/^\d{4}-\d{2}-\d{2}$/.test(dIso)) return;
+        const totalMembers = (grp.members || []).length;
+        const presentMembers = (grp.members || []).filter(m => !attMap || (attMap[m] || 'present') === 'present').length;
+        events.push({
+          date: dIso,
+          kind: 'group',
+          personKey: 'grp:' + grp.id,
+          personLabel: `${grp.name} · ${grp.client || 'Profitroom'}`,
+          title: grp.name,
+          sub: `${grp.client || 'Profitroom'} · 1h · Obecnych: ${presentMembers}/${totalMembers}`,
+          isInvoice: true,
+          amount: Number(grp.ratePerHour || 170)
+        });
       });
-      if (!matchingGrps.length) return;
-
-      const cfg = appState.companySettings[compName] || {
-        ratePerHour: Number(matchingGrps[0]?.ratePerHour || 170),
-        durationPerSession: Number(matchingGrps[0]?.durationPerSession || 60),
-        billingType: matchingGrps[0]?.billingType || 'invoice'
-      };
-      const compRate = Number(cfg.ratePerHour ?? 170);
-      const compDur = Number(cfg.durationPerSession ?? 60);
-      const isExpanded = Array.isArray(appState.expandedCompanies) && appState.expandedCompanies.includes(compName);
-      const safeCompAttr = esc(compName).replace(/'/g, "\\'");
-
-      const rateCellHtml = (appState.conInlineEdit.key === 'comp_' + compName && appState.conInlineEdit.field === 'rate')
-        ? `<span class="con-inline-cell num" onclick="event.stopPropagation()">
-             <input type="number" step="1" min="0" id="conInlineInp_comp_${esc(compName)}_rate" class="con-inline-input num" value="${esc(compRate)}"
-               onkeydown="if(event.key==='Enter'){{event.preventDefault();commitConInline('company','${safeCompAttr}','rate',this.value);}}else if(event.key==='Escape'){{cancelConInline();}}"
-               onblur="commitConInline('company','${safeCompAttr}','rate',this.value)" />
-           </span>`
-        : `<span class="con-inline-cell num">
-             <span>${fmtPLN(compRate)}</span>
-             <button type="button" class="fee-edit-btn" onclick="event.stopPropagation();startConInline('comp_${safeCompAttr}','rate')" title="Zmień stawkę dla wszystkich grup w firmie">${PENCIL_SVG}</button>
-           </span>`;
-
-      const timeCellHtml = (appState.conInlineEdit.key === 'comp_' + compName && appState.conInlineEdit.field === 'duration')
-        ? `<span class="con-inline-cell num" onclick="event.stopPropagation()">
-             <input type="number" step="5" min="15" max="240" id="conInlineInp_comp_${esc(compName)}_duration" class="con-inline-input num" style="width:62px;" value="${esc(compDur)}"
-               onkeydown="if(event.key==='Enter'){{event.preventDefault();commitConInline('company','${safeCompAttr}','duration',this.value);}}else if(event.key==='Escape'){{cancelConInline();}}"
-               onblur="commitConInline('company','${safeCompAttr}','duration',this.value)" />
-           </span>`
-        : `<span class="con-inline-cell num">
-             <span>${compDur}'</span>
-             <button type="button" class="fee-edit-btn" onclick="event.stopPropagation();startConInline('comp_${safeCompAttr}','duration')" title="Zmień czas dla wszystkich grup w firmie">${PENCIL_SVG}</button>
-           </span>`;
-
-      const subGroupsHtml = isExpanded ? `
-        <div class="con-subgroups-list">
-          ${matchingGrps.map(g => {
-            const gData = ensureGroupMonthData(g.id);
-            const hrs = Object.keys(gData).length;
-            const gRate = Number(g.ratePerHour ?? compRate);
-            const gDur = Number(g.durationPerSession ?? compDur);
-            const hasDiff = g.customRate || g.customDuration || gRate !== compRate || gDur !== compDur;
-            const safeGrpId = esc(g.id).replace(/'/g, "\\'");
-
-            const gRateCell = (appState.conInlineEdit.key === 'grp_' + g.id && appState.conInlineEdit.field === 'rate')
-              ? `<span class="con-inline-cell num">
-                   <input type="number" step="1" min="0" id="conInlineInp_grp_${safeGrpId}_rate" class="con-inline-input num" value="${esc(gRate)}"
-                     onkeydown="if(event.key==='Enter'){{event.preventDefault();commitConInline('group','${safeGrpId}','rate',this.value);}}else if(event.key==='Escape'){{cancelConInline();}}"
-                     onblur="commitConInline('group','${safeGrpId}','rate',this.value)" />
-                 </span>`
-              : `<span class="con-inline-cell num">
-                   <span>${fmtPLN(gRate)}</span>
-                   <button type="button" class="fee-edit-btn" onclick="startConInline('grp_${safeGrpId}','rate')" title="Zmień stawkę tylko dla tej grupy">${PENCIL_SVG}</button>
-                 </span>`;
-
-            const gTimeCell = (appState.conInlineEdit.key === 'grp_' + g.id && appState.conInlineEdit.field === 'duration')
-              ? `<span class="con-inline-cell num">
-                   <input type="number" step="5" min="15" max="240" id="conInlineInp_grp_${safeGrpId}_duration" class="con-inline-input num" style="width:62px;" value="${esc(gDur)}"
-                     onkeydown="if(event.key==='Enter'){{event.preventDefault();commitConInline('group','${safeGrpId}','duration',this.value);}}else if(event.key==='Escape'){{cancelConInline();}}"
-                     onblur="commitConInline('group','${safeGrpId}','duration',this.value)" />
-                 </span>`
-              : `<span class="con-inline-cell num">
-                   <span>${gDur}'</span>
-                   <button type="button" class="fee-edit-btn" onclick="startConInline('grp_${safeGrpId}','duration')" title="Zmień czas tylko dla tej grupy">${PENCIL_SVG}</button>
-                 </span>`;
-
-            return `
-              <div class="con-subgroup-row">
-                <div class="con-sub-grid">
-                  <div style="font-size:14px;font-weight:800;min-width:0;">${esc(g.name)}</div>
-                  <div>${gRateCell}</div>
-                  <div>${gTimeCell}</div>
-                </div>
-                <div class="con-badges-row" style="padding-top:6px;">
-                  <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-                    <span class="badge b-pair">Grupa</span>
-                    <span class="badge ${(g.billingType || cfg.billingType || 'invoice') === 'invoice' ? 'b-inv' : 'b-cash'}">${(g.billingType || cfg.billingType || 'invoice') === 'invoice' ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
-                    ${hasDiff ? `<span class="con-override-tag">Wyjątek</span>` : ''}
-                    <span class="card-sub num">${hrs}h = ${fmtPLN(hrs * gRate)}</span>
-                  </div>
-                  <div style="display:flex;gap:6px;align-items:center;">
-                    ${hasDiff ? `<button type="button" class="btn btn-soft btn-sm" onclick="resetGroupToCompanyDefaults('${safeGrpId}')">Wg firmy</button>` : ''}
-                    <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('group', '${safeGrpId}')">Edytuj</button>
-                  </div>
-                </div>
-              </div>`;
-          }).join('')}
-        </div>` : '';
-
-      companyCards.push(`
-        <div class="con-company-card">
-          <div class="con-grid-head">
-            <span>Imię i nazwisko / nazwa firmy</span>
-            <span style="text-align:center;">Stawka</span>
-            <span style="text-align:center;">Czas</span>
-          </div>
-          <button type="button" class="con-company-head-btn" onclick="toggleCompanyExpand('${safeCompAttr}')" title="Kliknij, aby rozwinąć lub zwinąć grupy">
-            <div class="con-grid-row" style="width:100%;padding:4px 6px;">
-              <div class="con-col-name">${esc(compName)}</div>
-              <div>${rateCellHtml}</div>
-              <div>${timeCellHtml}</div>
-            </div>
-          </button>
-          <div class="con-badges-row">
-            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-              <span class="badge b-pair">Firma · Grupy (${matchingGrps.length})</span>
-              <span class="badge ${(cfg.billingType || 'invoice') === 'invoice' ? 'b-inv' : 'b-cash'}">${(cfg.billingType || 'invoice') === 'invoice' ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
-              <button type="button" class="con-expand-hint" onclick="toggleCompanyExpand('${safeCompAttr}')">
-                <span>${isExpanded ? 'Zwiń grupy ▲' : 'Rozwiń grupy ▼'}</span>
-              </button>
-            </div>
-            <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('company', '${safeCompAttr}')">Edytuj</button>
-          </div>
-          ${subGroupsHtml}
-        </div>`);
     });
-  }
+  });
 
-  const filteredInd = cf === 'group' ? [] : indRows.filter(x => {
-    if (cf === 'individual') return true;
-    if (cf === 'invoice') return x.billingType === 'invoice';
-    if (cf === 'cashless') return x.billingType !== 'invoice';
+  return events.sort((a, b) => b.date.localeCompare(a.date));
+};
+
+renderHistoryView = function() {
+  const mode = appState.histMode || 'week';
+  const hType = appState.histType || 'all';
+  const pFilter = appState.histPersonFilter || '';
+  const { from, to, label } = getHistBounds();
+
+  const personOptionsMap = new Map();
+  (appState.students || []).forEach(st => {
+    if (hType === 'group') return;
+    personOptionsMap.set('st:' + st.fullName, st.fullName);
+  });
+  (appState.groups || []).forEach(grp => {
+    if (hType === 'individual') return;
+    personOptionsMap.set('grp:' + grp.id, `${grp.name} · ${grp.client || 'Profitroom'}`);
+  });
+  const personOptsHtml = `<option value="">Wszyscy kursanci i grupy</option>` +
+    Array.from(personOptionsMap.entries()).map(([k, lbl]) =>
+      `<option value="${esc(k)}" ${pFilter === k ? 'selected' : ''}>${esc(lbl)}</option>`
+    ).join('');
+
+  const allEvents = collectAllLessonEvents().filter(ev => {
+    if (ev.date < from || ev.date > to) return false;
+    if (hType === 'individual' && ev.kind !== 'individual') return false;
+    if (hType === 'group' && ev.kind !== 'group') return false;
+    if (pFilter && ev.personKey !== pFilter) return false;
     return true;
   });
 
-  const indCardsHtml = filteredInd.map(c => `
-    <div class="con-card">
-      <div class="con-grid-head">
-        <span>Imię i nazwisko / nazwa firmy</span>
-        <span style="text-align:center;">Stawka</span>
-        <span style="text-align:center;">Czas</span>
-      </div>
-      <div class="con-grid-row">
-        <div class="con-col-name">${esc(c.name)}</div>
-        <div class="con-col-rate num">${esc(c.rateLabel)}</div>
-        <div class="con-col-time num">${esc(c.timeLabel)}</div>
-      </div>
-      <div class="con-badges-row">
-        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-          <span class="badge b-inv">${esc(c.lessonBadge)}</span>
-          <span class="badge ${c.billingType === 'invoice' ? 'b-inv' : 'b-cash'}">${c.billingType === 'invoice' ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
-          ${c.extraInfo ? `<span class="card-sub num">${esc(c.extraInfo)}</span>` : ''}
-        </div>
-        <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('${c.kind}', '${c.id}')">Edytuj</button>
-      </div>
-    </div>
-  `).join('');
+  const sumTotal = allEvents.reduce((s, e) => s + e.amount, 0);
+  const indEvs = allEvents.filter(e => e.kind === 'individual');
+  const grpEvs = allEvents.filter(e => e.kind === 'group');
+  const sumInd = indEvs.reduce((s, e) => s + e.amount, 0);
+  const sumGrp = grpEvs.reduce((s, e) => s + e.amount, 0);
+  const sumInv = allEvents.filter(e => e.isInvoice).reduce((s, e) => s + e.amount, 0);
+  const sumCash = allEvents.filter(e => !e.isInvoice).reduce((s, e) => s + e.amount, 0);
 
-  const combinedCards = [...companyCards, indCardsHtml].filter(Boolean).join('');
-  const totalAll = indRows.length + (appState.groups || []).length;
+  const byDay = {};
+  allEvents.forEach(ev => {
+    if (!byDay[ev.date]) byDay[ev.date] = [];
+    byDay[ev.date].push(ev);
+  });
+  const dayKeys = Object.keys(byDay).sort((a, b) => b.localeCompare(a));
+
+  const dayCardsHtml = dayKeys.length ? dayKeys.map(dIso => {
+    const items = byDay[dIso];
+    const daySum = items.reduce((s, e) => s + e.amount, 0);
+    return `
+      <div class="hist-day-card">
+        <div class="hist-day-head">
+          <div>
+            <div style="font-size:14.5px;font-weight:900;">${esc(weekdayPL(dIso))}, ${fmtDateFull(dIso)}</div>
+            <div class="card-sub">${items.length} zajęć w tym dniu</div>
+          </div>
+          <strong class="num text-ok" style="font-size:16px;">+${fmtPLN(daySum)}</strong>
+        </div>
+        ${items.map(it => `
+          <div class="hist-item-row">
+            <div style="min-width:0;">
+              <div style="font-size:13.5px;font-weight:800;">${esc(it.title)}</div>
+              <div class="ind-sub" style="margin-top:2px;">
+                <span class="badge ${it.kind === 'group' ? 'b-pair' : (it.isInvoice ? 'b-inv' : 'b-cash')}">${it.kind === 'group' ? 'Grupa' : (it.isInvoice ? 'Faktura' : 'Ewidencja')}</span>
+                <span>${esc(it.sub)}</span>
+              </div>
+            </div>
+            <strong class="num" style="font-size:14px;flex-shrink:0;">${fmtPLN(it.amount)}</strong>
+          </div>
+        `).join('')}
+      </div>`;
+  }).join('') : `<div class="card empty-state">Brak zaliczonych zajęć dla wybranego filtra w okresie: ${esc(label)}</div>`;
+
+  const pickerVal = mode === 'week'
+    ? (appState.histWeekAnchor || appState.histAnchor || todayISO(0))
+    : (mode === 'month'
+      ? (appState.histMonthAnchor || appState.histAnchor || todayISO(0))
+      : (appState.histAnchor || todayISO(0)));
+
+  const rangeControlsHtml = mode === 'custom'
+    ? `<div class="row-2" style="margin-top:10px;">
+        <div class="field" style="margin:0;"><label>Od daty</label><input type="date" id="histFromInp" class="input" value="${esc(appState.histCustomFrom || '')}" onchange="onHistCustomChange()" /></div>
+        <div class="field" style="margin:0;"><label>Do daty</label><input type="date" id="histToInp" class="input" value="${esc(appState.histCustomTo || '')}" onchange="onHistCustomChange()" /></div>
+      </div>`
+    : `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        <div class="month-nav">
+          <button type="button" onclick="shiftHistPeriod(-1)">&lt;</button>
+          <span class="num">${esc(label)}</span>
+          <button type="button" onclick="shiftHistPeriod(1)">&gt;</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input type="date" class="input" style="padding:6px 10px;width:auto;font-size:12.5px;" value="${esc(pickerVal)}" onchange="onHistPeriodPick('${mode}', this.value)" title="Wybierz datę dla okresu" />
+          <button type="button" class="btn btn-soft btn-sm" onclick="setHistAnchorToday()">Dzisiaj</button>
+        </div>
+      </div>`;
 
   return `
     <div class="card">
       <div class="card-head">
         <div>
+          <div class="card-title">Historia grafiku i zarobki</div>
+          <div class="card-sub">Podgląd zajęć i przychodu za wybrany dzień, tydzień, miesiąc lub dowolny okres</div>
+        </div>
+      </div>
+      <div class="scroll-row">
+        <button type="button" class="chip ${mode==='day'?'active':''}" onclick="setHistMode('day')">Dzień</button>
+        <button type="button" class="chip ${mode==='week'?'active':''}" onclick="setHistMode('week')">Tydzień</button>
+        <button type="button" class="chip ${mode==='month'?'active':''}" onclick="setHistMode('month')">Miesiąc</button>
+        <button type="button" class="chip ${mode==='custom'?'active':''}" onclick="setHistMode('custom')">Własny okres</button>
+      </div>
+      ${rangeControlsHtml}
+      <div class="row-2" style="margin-top:10px;">
+        <div class="field" style="margin:0;">
+          <label>Rodzaj zajęć</label>
+          <select class="input" onchange="setHistType(this.value)">
+            <option value="all" ${hType==='all'?'selected':''}>Wszystkie</option>
+            <option value="individual" ${hType==='individual'?'selected':''}>Indywidualne</option>
+            <option value="group" ${hType==='group'?'selected':''}>Grupowe</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label>Wybierz osobę lub grupę</label>
+          <select class="input" onchange="onHistPersonChange(this.value)">
+            ${personOptsHtml}
+          </select>
+        </div>
+      </div>
+      <div class="kpi-grid" style="margin-top:12px;">
+        <div class="kpi-box"><small>Zarobek w okresie</small><strong class="num text-ok">${fmtPLN(sumTotal)}</strong></div>
+        <div class="kpi-box"><small>Indywidualne (${indEvs.length})</small><strong class="num">${fmtPLN(sumInd)}</strong></div>
+        <div class="kpi-box"><small>Grupowe (${grpEvs.length}h)</small><strong class="num">${fmtPLN(sumGrp)}</strong></div>
+        <div class="kpi-box"><small>Faktura / Ewidencja</small><strong class="num" style="font-size:13.5px;">${fmtPLN(sumInv)} / ${fmtPLN(sumCash)}</strong></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      ${dayCardsHtml}
+    </div>`;
+};
+
+/* Kontrahenci: sortowanie po nazwisku (indywidualni) i nazwie firmy (grupowe),
+   a przy "Wszyscy" firmy / grupy lądują na końcu listy */
+renderContractorsView = function() {
+  const cf = appState.conFilter || 'all';
+  const q = appState.conSearch || '';
+  const pickedId = appState.conPickedId || '';
+
+  const indRows = appState.students.map(st => ({
+    id: st.id,
+    kind: 'individual',
+    name: st.fullName,
+    company: '',
+    rateLabel: fmtPLN(st.fee),
+    timeLabel: `${st.duration}'`,
+    lessonBadge: st.isPair ? 'Indywidualne · Para' : 'Indywidualne',
+    billingType: st.billingType || 'invoice',
+    extraInfo: st.isPair ? 'Duet' : ''
+  })).sort((a, b) => getSurnameSortKey(a).localeCompare(getSurnameSortKey(b), 'pl'));
+
+  const grpRows = appState.groups.map(g => {
+    const gData = ensureGroupMonthData(g.id);
+    const hrs = Object.keys(gData).length;
+    const rate = Number(g.ratePerHour || 170);
+    return {
+      id: g.id,
+      kind: 'group',
+      name: g.name,
+      company: g.client || 'Profitroom',
+      rateLabel: fmtPLN(rate),
+      timeLabel: "60'",
+      lessonBadge: 'Grupowe',
+      billingType: g.billingType || 'invoice',
+      extraInfo: `Firma: ${g.client || 'Profitroom'} · ${hrs}h = ${fmtPLN(hrs * rate)}`
+    };
+  }).sort((a, b) => getCompanySortKey(a).localeCompare(getCompanySortKey(b), 'pl'));
+
+  const orderedCon = cf === 'group'
+    ? grpRows
+    : (cf === 'individual'
+      ? indRows
+      : [...indRows, ...grpRows]);
+
+  const typeFiltered = orderedCon.filter(x => {
+    if (cf === 'invoice') return x.billingType === 'invoice';
+    if (cf === 'cashless') return x.billingType !== 'invoice';
+    return true;
+  });
+
+  const matched = q.trim()
+    ? typeFiltered.filter(x => matchesContractorQuery(x, q))
+    : typeFiltered;
+
+  const finalList = pickedId
+    ? matched.filter(x => x.id === pickedId)
+    : matched;
+
+  const quickPickHtml = (q.trim() && matched.length)
+    ? `<div class="con-pick-strip">
+        <span class="card-sub" style="font-weight:800;">Dopasowani (${matched.length}):</span>
+        ${matched.slice(0, 8).map(m => `
+          <button type="button" class="con-pick-pill ${pickedId === m.id ? 'selected' : ''}" onclick="pickSearchedContractor('${m.id}')">
+            ${esc(m.name)}${m.company ? ` · ${esc(m.company)}` : ''}
+          </button>
+        `).join('')}
+        ${pickedId ? `<button type="button" class="btn btn-soft btn-sm" onclick="pickSearchedContractor('${pickedId}')">Pokaż wszystkie dopasowania</button>` : ''}
+      </div>`
+    : '';
+
+  const cardsHtml = finalList.length ? finalList.map(c => {
+    const isHl = !!(q.trim() || pickedId === c.id);
+    return `
+    <div class="con-card ${isHl ? 'matched' : ''}" id="conCard_${c.id}">
+      <div class="con-grid-head">
+        <span>Imię i nazwisko / Firma</span>
+        <span style="text-align:center;">Stawka</span>
+        <span style="text-align:center;">Czas</span>
+      </div>
+      <div class="con-grid-row">
+        <div class="con-col-name">${highlightMatchText(c.name, q)}</div>
+        <div class="con-col-rate num">${esc(c.rateLabel)}</div>
+        <div class="con-col-time num">${esc(c.timeLabel)}</div>
+      </div>
+      <div class="con-badges-row">
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <span class="badge ${c.kind === 'group' ? 'b-pair' : 'b-inv'}">${esc(c.lessonBadge)}</span>
+          <span class="badge ${c.billingType === 'invoice' ? 'b-inv' : 'b-cash'}">${c.billingType === 'invoice' ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
+          ${c.extraInfo ? `<span class="card-sub num">${highlightMatchText(c.extraInfo, q)}</span>` : ''}
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('${c.kind}', '${c.id}')">Edytuj</button>
+      </div>
+    </div>`;
+  }).join('') : '<div class="card empty-state">Brak kontrahentów spełniających kryteria</div>';
+
+  const totalCount = indRows.length + grpRows.length;
+
+  const outHtml = `
+    <div class="card">
+      <div class="card-head">
+        <div>
           <div class="card-title">Kontrahenci</div>
-          <div class="card-sub">Kliknij firmę (np. Profitroom), aby rozwinąć grupy; zmiana stawki lub czasu aktualizuje grupy automatycznie</div>
+          <div class="card-sub">Sortowane po nazwisku / nazwie firmy · zmiany aktualizują pozostałe widoki</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('group', '', 'invoice')">+ Grupa</button>
@@ -4470,16 +4486,63 @@ renderContractorsView = function() {
         </div>
       </div>
       <div class="scroll-row">
-        <button type="button" class="chip ${cf==='all'?'active':''}" onclick="setConFilter('all')">Wszyscy (${totalAll})</button>
+        <button type="button" class="chip ${cf==='all'?'active':''}" onclick="setConFilter('all')">Wszyscy (${totalCount})</button>
         <button type="button" class="chip ${cf==='individual'?'active':''}" onclick="setConFilter('individual')">Indywidualne (${indRows.length})</button>
-        <button type="button" class="chip ${cf==='group'?'active':''}" onclick="setConFilter('group')">Grupowe (${(appState.groups || []).length})</button>
+        <button type="button" class="chip ${cf==='group'?'active':''}" onclick="setConFilter('group')">Grupowe (${grpRows.length})</button>
         <button type="button" class="chip ${cf==='invoice'?'active':''}" onclick="setConFilter('invoice')">Faktura</button>
         <button type="button" class="chip ${cf==='cashless'?'active':''}" onclick="setConFilter('cashless')">Ewidencja bezrachunkowa</button>
       </div>
+      <div class="con-search-box">
+        <input type="text" id="conSearchInput" class="con-search-input" value="${esc(q)}" oninput="onConSearchInput(this.value)" placeholder="Wpisz pierwsze litery nazwiska, imienia lub firmy..." autocomplete="off" />
+      </div>
+      ${quickPickHtml}
     </div>
     <div style="display:flex;flex-direction:column;gap:10px;">
-      ${combinedCards || '<div class="card empty-state">Brak kontrahentów w wybranym filtrze</div>'}
+      ${cardsHtml}
     </div>`;
+
+  if (_conSearchFocusRestore) {
+    _conSearchFocusRestore = false;
+    setTimeout(() => {
+      const inp = document.getElementById('conSearchInput');
+      if (inp) {
+        inp.focus();
+        const len = inp.value.length;
+        try { inp.setSelectionRange(len, len); } catch (e) {}
+      }
+    }, 15);
+  }
+
+  return outHtml;
+};
+
+/* Czysty renderAll obsługujący wszystkie zakładki (w tym 'contractors') */
+renderAll = function() {
+  document.documentElement.setAttribute('data-theme', appState.theme);
+  document.getElementById('topMonthLabel').textContent = monthLabelPL(appState.year, appState.month);
+  document.querySelectorAll('.bottom-nav .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === appState.activeTab));
+
+  const subEl = document.getElementById('topbarSub');
+  const root = document.getElementById('mainRoot');
+
+  if (appState.activeTab === 'schedule') {
+    const sub = appState.scheduleSubTab === 'contractors' ? 'individual' : (appState.scheduleSubTab || 'individual');
+    const subNames = { individual: 'Indywidualni', groups: 'Grupy', history: 'Historia' };
+    subEl.textContent = `Grafik · ${subNames[sub] || 'Indywidualni'} · ${monthLabelPL(appState.year, appState.month)}`;
+    root.innerHTML = renderScheduleView();
+  } else if (appState.activeTab === 'billing') {
+    subEl.textContent = `Rozliczenia · ${monthLabelPL(appState.year, appState.month)}`;
+    root.innerHTML = renderBillingView();
+  } else if (appState.activeTab === 'contractors') {
+    subEl.textContent = `Kontrahenci · ${monthLabelPL(appState.year, appState.month)}`;
+    root.innerHTML = renderContractorsView();
+  } else if (appState.activeTab === 'finances') {
+    subEl.textContent = 'Etap 3 · Finanse JDG i próg 32%';
+    root.innerHTML = renderStagePlaceholder('Finanse JDG i symulator progu 32%', 'Przychody, koszty oraz prognoza progu 120 000 zł na bazie zafakturowanych miesięcy.', 'Etap 3');
+  } else {
+    subEl.textContent = 'Etap 4 · Analizy i wykresy';
+    root.innerHTML = renderStagePlaceholder('Statystyki obecności, płatności i wykresy', 'Interaktywne wykresy obecności i przychodów w wybranym okresie.', 'Etap 4');
+  }
 };
 
 (function init() {
