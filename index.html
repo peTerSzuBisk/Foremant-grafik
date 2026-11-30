@@ -439,30 +439,81 @@
     background: var(--glass); border: 1px solid var(--border);
   }
 
-  /* ROZLICZENIA */
+  /* ROZLICZENIA v6 */
   .bill-card {
     background: var(--glass-input); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 14px;
-    display: flex; flex-direction: column; gap: 10px;
+    border-radius: var(--radius); padding: 15px;
+    display: flex; flex-direction: column; gap: 12px;
   }
-  .bill-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  .bill-toggles { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .toggle-pill {
-    border: 1px solid var(--border); background: var(--glass); color: var(--muted);
-    font-family: inherit; font-size: 11.5px; font-weight: 800;
-    padding: 5px 10px; border-radius: 999px; cursor: pointer;
-    display: inline-flex; align-items: center; gap: 5px;
+  .bill-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .bill-top-right {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex-shrink: 0;
   }
-  .toggle-pill.on-ok { background: var(--ok-soft); color: var(--ok); border-color: rgba(22,163,74,0.35); }
-  .toggle-pill.on-info { background: var(--info-soft); color: var(--info); border-color: rgba(37,99,235,0.35); }
+  .bill-amount { font-size: 19px; font-weight: 900; line-height: 1.1; }
+  .paid-toggle-btn {
+    border: 1.5px solid var(--border); background: var(--glass); color: var(--muted);
+    font-family: inherit; font-size: 13.5px; font-weight: 800;
+    padding: 7px 14px; border-radius: 999px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: all 0.15s;
+  }
+  .paid-toggle-btn:hover { border-color: var(--ok); }
+  .paid-toggle-btn.on-ok {
+    background: var(--ok-soft); color: var(--ok); border-color: rgba(22,163,74,0.45);
+  }
 
   .receipt-box {
     background: var(--glass); border: 1px solid var(--border);
-    border-radius: 14px; padding: 11px 12px;
-    font-size: 12.5px; line-height: 1.48; white-space: pre-line;
-    color: var(--text);
+    border-radius: 16px; padding: 14px;
+    display: flex; flex-direction: column; gap: 12px;
   }
-  .receipt-actions { display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
+  .receipt-text {
+    font-size: 13px; line-height: 1.52; white-space: pre-line; color: var(--text);
+  }
+  .receipt-vis-wrap {
+    padding-top: 11px; border-top: 1px dashed var(--border);
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .receipt-vis-pills {
+    display: flex; flex-wrap: wrap; gap: 7px;
+  }
+  .receipt-vis-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 9px; border-radius: 11px;
+    background: var(--glass-input); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 800;
+  }
+  .receipt-vis-day {
+    background: var(--accent-soft); color: var(--accent);
+    padding: 2px 7px; border-radius: 7px; font-weight: 900;
+  }
+  .receipt-vis-st {
+    padding: 2px 8px; border-radius: 7px; font-size: 11.5px; font-weight: 800;
+  }
+  .receipt-vis-st.present { background: var(--ok-soft); color: var(--ok); }
+  .receipt-vis-st.late { background: var(--danger-soft); color: var(--danger); }
+  .receipt-vis-st.grp { background: var(--accent-soft); color: var(--accent); }
+  .receipt-vis-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding-top: 8px; border-top: 1px solid var(--border);
+    font-size: 12.5px;
+  }
+
+  .receipt-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+  .sent-toggle-btn {
+    border: 1.5px solid var(--border); background: var(--glass); color: var(--text);
+    font-family: inherit; font-size: 13px; font-weight: 800;
+    padding: 9px 14px; border-radius: 13px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: all 0.15s;
+  }
+  .sent-toggle-btn.on-info {
+    background: var(--ok-soft); color: var(--ok); border-color: rgba(22,163,74,0.45);
+  }
+  .jpg-preview-img {
+    width: 100%; border-radius: 14px; border: 1px solid var(--border);
+    display: block; box-shadow: 0 8px 24px rgba(0,0,0,0.16);
+  }
 
   .btn {
     border: none; border-radius: 13px; padding: 10px 14px;
@@ -673,18 +724,12 @@
         </select>
       </div>
     </div>
-    <div class="row-2">
-      <div class="field">
-        <label>Typ zajęć</label>
-        <select class="input" id="stIsPair">
-          <option value="0">Indywidualne</option>
-          <option value="1">Para / duet</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>Odbiorca na WhatsApp (np. Patrycja Pawlik)</label>
-        <input type="text" class="input" id="stRecipientName" placeholder="Domyślnie: nazwa / imię" />
-      </div>
+    <div class="field">
+      <label>Typ zajęć</label>
+      <select class="input" id="stIsPair">
+        <option value="0">Indywidualne</option>
+        <option value="1">Para / duet</option>
+      </select>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn btn-danger" id="btnDeleteStudent" style="display:none;" onclick="deleteCurrentStudent()">Usuń</button>
@@ -817,6 +862,26 @@
     <div class="modal-actions">
       <button type="button" class="btn btn-soft" style="flex:1;" onclick="closeModal('modalCloud'); document.getElementById('authOverlay').classList.remove('hidden');">Zaloguj konto Firebase</button>
       <button type="button" class="btn btn-primary" style="flex:1;" onclick="closeModal('modalCloud')">Zamknij</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL: PODGLĄD I POBIERANIE PODSUMOWANIA JPG -->
+<div class="modal-bg" id="modalSummaryJpg" onclick="bgClose(event,'modalSummaryJpg')">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="jpgModalTitle">Podsumowanie JPG</div>
+        <div class="card-sub" id="jpgModalSub">Gotowy obrazek do wysłania</div>
+      </div>
+      <button type="button" class="close-x" onclick="closeModal('modalSummaryJpg')">&times;</button>
+    </div>
+    <div id="jpgPreviewWrap" style="margin-bottom:14px;"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-soft" onclick="closeModal('modalSummaryJpg')">Zamknij</button>
+      <button type="button" class="btn btn-soft" id="btnShareJpg" style="display:none;" onclick="shareGeneratedJpg()">Udostępnij</button>
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="downloadGeneratedJpg()">Pobierz JPG</button>
     </div>
   </div>
 </div>
@@ -1215,7 +1280,6 @@ function openStudentModal(stId = '', defaultBilling = 'invoice') {
     document.getElementById('stDuration').value = st.duration ?? 60;
     document.getElementById('stBillingType').value = st.billingType || 'invoice';
     document.getElementById('stIsPair').value = st.isPair ? '1' : '0';
-    document.getElementById('stRecipientName').value = st.recipientName || '';
   } else {
     document.getElementById('studentModalTitle').textContent = 'Nowy uczeń indywidualny';
     document.getElementById('btnDeleteStudent').style.display = 'none';
@@ -1225,7 +1289,6 @@ function openStudentModal(stId = '', defaultBilling = 'invoice') {
     document.getElementById('stDuration').value = 60;
     document.getElementById('stBillingType').value = defaultBilling;
     document.getElementById('stIsPair').value = '0';
-    document.getElementById('stRecipientName').value = '';
   }
   openModal('modalStudent');
 }
@@ -1234,11 +1297,9 @@ function saveStudent() {
   const groupName = document.getElementById('stGroupName').value.trim();
   const fullName = document.getElementById('stFullName').value.trim();
   if (!groupName || !fullName) { showToast('Podaj nazwę oraz imię i nazwisko'); return; }
-  const recVal = (document.getElementById('stRecipientName').value || '').trim();
   const payload = {
     groupName,
     fullName,
-    recipientName: recVal || groupName,
     fee: parseFloat(document.getElementById('stFee').value) || 0,
     duration: parseInt(document.getElementById('stDuration').value, 10) || 60,
     billingType: document.getElementById('stBillingType').value,
@@ -1940,7 +2001,10 @@ function renderScheduleView() {
     ${bodyHtml}`;
 }
 
-/* ETAP 2: ROZLICZENIA MIESIĘCZNE I FORMUŁKI WHATSAPP */
+/* ETAP 2: ROZLICZENIA MIESIĘCZNE I GENEROWANIE PODSUMOWANIA JPG */
+let lastGeneratedJpg = { dataUrl: '', filename: 'podsumowanie.jpg', blob: null };
+let billingItemsCache = {};
+
 function setBillingFilter(f) {
   appState.billingFilter = f;
   saveState();
@@ -1964,70 +2028,406 @@ function toggleBillingFlag(key, prop) {
   renderAll();
 }
 
-function buildWhatsAppReceipt(st, count, total) {
-  const name = (st.recipientName || st.groupName || '').trim();
+function buildSummaryText(isInvoice, total) {
   const monthEn = monthLabelEN(appState.year, appState.month);
   const amtStr = Number(total || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  if (st.billingType === 'invoice') {
-    return `Hello ${name},\n\nI hope this message finds you well. 😊\n\nHere is the summary of our classes in ${monthEn}. You will find the invoice in KSeF.\n\nKindly transfer ${amtStr} PLN to my account (${MATEUSZ_ACCOUNT}) within 14 days.\n\nPlease do not use BLIK and make the transfer from an account registered to your company or your first and last name, with the title "za zajęcia w ${monthEn}". 🙏\n\nCheers ! 🙌`;
+  if (isInvoice) {
+    return `Hello,
+
+I hope this message finds you well. 😊
+
+Here is the summary of our classes in ${monthEn}. You will find the invoice in KSeF.
+
+Kindly transfer ${amtStr} PLN to my account (${MATEUSZ_ACCOUNT}) within 14 days.
+
+Please do not use BLIK and make the transfer from an account registered to your company or your first and last name, with the title "za zajęcia w ${monthEn}". 🙏
+
+Cheers ! 🙌`;
   }
-  return `Hello ${name},\n\nI hope this message finds you well. 😊\n\nHere is the summary of our classes in ${monthEn}.\n\nKindly transfer ${amtStr} PLN to my account (${MATEUSZ_ACCOUNT}) within 14 days.\n\nPlease do not use BLIK and make the transfer from an account registered to your first and last name, with the title "za zajęcia w ${monthEn}". 🙏\n\nCheers ! 🙌`;
+  return `Hello,
+
+I hope this message finds you well. 😊
+
+Here is the summary of our classes in ${monthEn}.
+
+Kindly transfer ${amtStr} PLN to my account (${MATEUSZ_ACCOUNT}) within 14 days.
+
+Please do not use BLIK and make the transfer from an account registered to your first and last name, with the title "za zajęcia w ${monthEn}". 🙏
+
+Cheers ! 🙌`;
 }
 
-function copyWhatsAppText(encodedText) {
-  const text = decodeURIComponent(encodedText);
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(() => showToast('Skopiowano kwitek na WhatsApp')).catch(() => showToast('Skopiowano tekst'));
+function buildGroupSummaryText(grp, hours, total) {
+  const monthEn = monthLabelEN(appState.year, appState.month);
+  const amtStr = Number(total || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `Hello,
+
+I hope this message finds you well. 😊
+
+Here is the summary of our group classes (${grp.name}) in ${monthEn}. You will find the invoice in KSeF.
+
+Kindly transfer ${amtStr} PLN to my account (${MATEUSZ_ACCOUNT}) within 14 days.
+
+Cheers ! 🙌`;
+}
+
+function canvasRoundRect(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+function wrapCanvasLines(ctx, text, maxW) {
+  const paragraphs = String(text || '').split('
+');
+  const lines = [];
+  paragraphs.forEach(p => {
+    if (!p.trim()) { lines.push(''); return; }
+    const words = p.split(' ');
+    let cur = '';
+    words.forEach(w => {
+      const test = cur ? cur + ' ' + w : w;
+      if (ctx.measureText(test).width > maxW && cur) {
+        lines.push(cur);
+        cur = w;
+      } else {
+        cur = test;
+      }
+    });
+    if (cur) lines.push(cur);
+  });
+  return lines;
+}
+
+function generateSummaryJpg(itemId) {
+  const item = billingItemsCache[itemId];
+  if (!item) { showToast('Nie znaleziono danych do podsumowania'); return; }
+
+  const drawWithLogo = (logoImg) => {
+    const W = 900;
+    const pad = 48;
+    const innerW = W - pad * 2;
+    const fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif';
+
+    // Measure text height first
+    const tmp = document.createElement('canvas');
+    const tctx = tmp.getContext('2d');
+    tctx.font = `500 22px ${fontFamily}`;
+    const textLines = wrapCanvasLines(tctx, item.receipt, innerW - 48);
+    const lineH = 33;
+    const textBlockH = textLines.length * lineH;
+
+    // Layout pills for 1:1 visual summary
+    const pills = item.visPills || [];
+    tctx.font = `700 19px ${fontFamily}`;
+    const pillRows = [];
+    let curRow = [];
+    let curX = 0;
+    const maxRowW = innerW - 48;
+    pills.forEach(p => {
+      const dayW = tctx.measureText(p.dayLabel).width + 24;
+      const stW = tctx.measureText(p.statusLabel).width + 26;
+      const pillW = dayW + stW + 24;
+      if (curX + pillW > maxRowW && curRow.length) {
+        pillRows.push(curRow);
+        curRow = [];
+        curX = 0;
+      }
+      curRow.push({ ...p, dayW, stW, pillW });
+      curX += pillW + 12;
+    });
+    if (curRow.length) pillRows.push(curRow);
+
+    const pillsBlockH = pillRows.length ? (pillRows.length * 54 + 12) : 44;
+    const headerH = 112;
+    const cardTopY = pad;
+    const textBoxTop = cardTopY + headerH;
+    const visBoxTop = textBoxTop + textBlockH + 46;
+    const footerY = visBoxTop + 44 + pillsBlockH + 22;
+    const totalH = footerY + 76 + pad;
+
+    const scale = 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = W * scale;
+    canvas.height = totalH * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    // Soft mint-sage / neutral background
+    const bgGrad = ctx.createLinearGradient(0, 0, W, totalH);
+    bgGrad.addColorStop(0, '#eef4f0');
+    bgGrad.addColorStop(1, '#f7faf8');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, totalH);
+
+    // Main white card
+    ctx.save();
+    ctx.shadowColor = 'rgba(22, 38, 31, 0.10)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 10;
+    canvasRoundRect(ctx, pad, cardTopY, innerW, totalH - pad * 2, 26);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+    canvasRoundRect(ctx, pad, cardTopY, innerW, totalH - pad * 2, 26);
+    ctx.strokeStyle = 'rgba(47, 94, 78, 0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Header: logo + FOREMANT + Month
+    const hx = pad + 28;
+    const hy = cardTopY + 24;
+    canvasRoundRect(ctx, hx, hy, 60, 60, 14);
+    ctx.fillStyle = '#f4f8f5';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(47, 94, 78, 0.2)';
+    ctx.stroke();
+    if (logoImg) {
+      ctx.drawImage(logoImg, hx + 6, hy + 6, 48, 48);
+    }
+
+    ctx.fillStyle = '#16261f';
+    ctx.font = `900 24px ${fontFamily}`;
+    ctx.fillText('FOREMANT', hx + 74, hy + 28);
+    ctx.fillStyle = '#516b5f';
+    ctx.font = `600 16px ${fontFamily}`;
+    ctx.fillText(`${item.monthEn} · Class Summary`, hx + 74, hy + 52);
+
+    // Right side of header: Amount badge
+    const amtText = fmtPLN(item.total);
+    ctx.font = `900 26px ${fontFamily}`;
+    const amtW = ctx.measureText(amtText).width;
+    ctx.fillStyle = '#2f6b55';
+    ctx.fillText(amtText, pad + innerW - 28 - amtW, hy + 40);
+
+    // Divider line
+    ctx.beginPath();
+    ctx.moveTo(pad + 28, cardTopY + 100);
+    ctx.lineTo(pad + innerW - 28, cardTopY + 100);
+    ctx.strokeStyle = 'rgba(47, 94, 78, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // English summary text
+    ctx.fillStyle = '#1f2e28';
+    ctx.font = `500 22px ${fontFamily}`;
+    let ty = textBoxTop + 18;
+    textLines.forEach(line => {
+      if (line) ctx.fillText(line, pad + 28, ty);
+      ty += lineH;
+    });
+
+    // Dashed separator before 1:1 visual class breakdown
+    ctx.save();
+    ctx.setLineDash([7, 6]);
+    ctx.beginPath();
+    ctx.moveTo(pad + 28, visBoxTop - 16);
+    ctx.lineTo(pad + innerW - 28, visBoxTop - 16);
+    ctx.strokeStyle = 'rgba(47, 94, 78, 0.24)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+
+    // Visual breakdown header
+    ctx.fillStyle = '#516b5f';
+    ctx.font = `800 15px ${fontFamily}`;
+    ctx.fillText(item.visTitle.toUpperCase(), pad + 28, visBoxTop + 12);
+
+    // 1:1 Pills (Date + Status)
+    let py = visBoxTop + 30;
+    if (pillRows.length) {
+      pillRows.forEach(row => {
+        let px = pad + 28;
+        row.forEach(p => {
+          canvasRoundRect(ctx, px, py, p.pillW, 42, 12);
+          ctx.fillStyle = '#f6faf7';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(47, 94, 78, 0.2)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          // Day chip
+          canvasRoundRect(ctx, px + 6, py + 6, p.dayW, 30, 8);
+          ctx.fillStyle = 'rgba(47, 107, 85, 0.14)';
+          ctx.fill();
+          ctx.fillStyle = '#2f6b55';
+          ctx.font = `900 17px ${fontFamily}`;
+          const dw = ctx.measureText(p.dayLabel).width;
+          ctx.fillText(p.dayLabel, px + 6 + (p.dayW - dw) / 2, py + 27);
+
+          // Status chip
+          const sx = px + 6 + p.dayW + 8;
+          canvasRoundRect(ctx, sx, py + 6, p.stW, 30, 8);
+          if (p.statusCls === 'late') {
+            ctx.fillStyle = 'rgba(220, 38, 38, 0.14)';
+            ctx.fill();
+            ctx.fillStyle = '#dc2626';
+          } else if (p.statusCls === 'grp') {
+            ctx.fillStyle = 'rgba(47, 107, 85, 0.14)';
+            ctx.fill();
+            ctx.fillStyle = '#2f6b55';
+          } else {
+            ctx.fillStyle = 'rgba(22, 163, 74, 0.16)';
+            ctx.fill();
+            ctx.fillStyle = '#16a34a';
+          }
+          ctx.font = `800 16px ${fontFamily}`;
+          const sw = ctx.measureText(p.statusLabel).width;
+          ctx.fillText(p.statusLabel, sx + (p.stW - sw) / 2, py + 27);
+
+          px += p.pillW + 12;
+        });
+        py += 54;
+      });
+    } else {
+      ctx.fillStyle = '#72857c';
+      ctx.font = `600 18px ${fontFamily}`;
+      ctx.fillText('No recorded classes in this month.', pad + 28, py + 24);
+    }
+
+    // Footer bar inside card (exact 1:1 count x rate = total)
+    canvasRoundRect(ctx, pad + 28, footerY, innerW - 56, 56, 14);
+    ctx.fillStyle = '#eef4f0';
+    ctx.fill();
+    ctx.fillStyle = '#2f453c';
+    ctx.font = `700 19px ${fontFamily}`;
+    ctx.fillText(item.footerLeft, pad + 46, footerY + 35);
+
+    ctx.fillStyle = '#16261f';
+    ctx.font = `900 22px ${fontFamily}`;
+    const fw = ctx.measureText(amtText).width;
+    ctx.fillText(amtText, pad + innerW - 46 - fw, footerY + 36);
+
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+    const safeSlug = String(item.slug || 'podsumowanie').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const filename = `foremant-${safeSlug}-${currentYM()}.jpg`;
+
+    canvas.toBlob(blob => {
+      lastGeneratedJpg = { dataUrl, filename, blob };
+      document.getElementById('jpgModalTitle').textContent = item.title;
+      document.getElementById('jpgModalSub').textContent = `${item.monthPL} · Plik JPG gotowy`;
+      document.getElementById('jpgPreviewWrap').innerHTML = `<img src="${dataUrl}" class="jpg-preview-img" alt="Podsumowanie JPG" />`;
+      const shareBtn = document.getElementById('btnShareJpg');
+      if (shareBtn) {
+        const canShareFiles = !!(navigator.canShare && blob && navigator.canShare({ files: [new File([blob], filename, { type: 'image/jpeg' })] }));
+        shareBtn.style.display = canShareFiles ? 'inline-flex' : 'none';
+      }
+      openModal('modalSummaryJpg');
+    }, 'image/jpeg', 0.94);
+  };
+
+  // Extract data URI from FORE_LOGO_IMG
+  const m = FORE_LOGO_IMG.match(/src="([^"]+)"/);
+  if (m && m[1]) {
+    const img = new Image();
+    img.onload = () => drawWithLogo(img);
+    img.onerror = () => drawWithLogo(null);
+    img.src = m[1];
   } else {
-    showToast('Tekst gotowy');
+    drawWithLogo(null);
   }
 }
 
-function openWhatsAppShare(encodedText) {
-  const text = decodeURIComponent(encodedText);
-  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+function downloadGeneratedJpg() {
+  if (!lastGeneratedJpg.dataUrl) return;
+  const a = document.createElement('a');
+  a.href = lastGeneratedJpg.dataUrl;
+  a.download = lastGeneratedJpg.filename || 'podsumowanie.jpg';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  showToast('Pobrano plik JPG');
+}
+
+function shareGeneratedJpg() {
+  if (!lastGeneratedJpg.blob || !navigator.share) {
+    downloadGeneratedJpg();
+    return;
+  }
+  const file = new File([lastGeneratedJpg.blob], lastGeneratedJpg.filename, { type: 'image/jpeg' });
+  navigator.share({ files: [file], title: 'FOREMANT - Podsumowanie zajęć' })
+    .catch(() => {});
 }
 
 function renderBillingView() {
   const mLabel = monthLabelPL(appState.year, appState.month);
+  const mLabelEn = monthLabelEN(appState.year, appState.month);
+  const ym = currentYM();
   const bf = appState.billingFilter || 'all';
+  billingItemsCache = {};
 
   const studentRows = appState.students.map(st => {
-    const { count, total } = calcStudentCountAndTotal(st);
+    const arr = ensureStudentSlots(st.id);
+    const activeSlots = arr.filter(x => x.status === 'present' || x.status === 'late');
+    const count = activeSlots.length;
+    const total = count * Number(st.fee || 0);
     const fl = ensureBillingFlags(st.id);
-    const receipt = buildWhatsAppReceipt(st, count, total);
-    const enc = encodeURIComponent(receipt);
     const isInv = st.billingType === 'invoice';
-    return {
+    const receipt = buildSummaryText(isInv, total);
+
+    const visPills = activeSlots.map(slot => {
+      const iso = slotToISO(slot, ym);
+      const dayLabel = iso ? fmtDateShort(iso) : (slot.day ? String(slot.day) : '-');
+      const statusLabel = slot.status === 'late' ? 'Late cancellation' : 'Present';
+      return { dayLabel, statusLabel, statusCls: slot.status === 'late' ? 'late' : 'present' };
+    });
+
+    const item = {
       id: st.id,
+      slug: st.groupName || st.fullName,
       title: `${st.groupName} · ${st.fullName}`,
-      sub: `${isInv ? 'Faktura (KSeF)' : 'Ewidencja bezrachunkowa'} · Odbiorca: ${st.recipientName || st.groupName} · ${count} × ${fmtPLN(st.fee)} (${st.duration}')`,
+      sub: `${count} × ${fmtPLN(st.fee)} (${st.duration}')`,
       isInv,
       total,
       fl,
       receipt,
-      enc
+      monthPL: mLabel,
+      monthEn: mLabelEn,
+      visTitle: `Zajęcia w miesiącu (${count})`,
+      visPills,
+      footerLeft: `Zajęć w miesiącu: ${count} × ${fmtPLN(st.fee)}`
     };
+    billingItemsCache[st.id] = item;
+    return item;
   });
 
   const groupRows = appState.groups.map(grp => {
     const gData = ensureGroupMonthData(grp.id);
-    const hours = Object.keys(gData).length;
+    const gDates = Object.keys(gData).sort();
+    const hours = gDates.length;
     const rate = Number(grp.ratePerHour || 170);
     const total = hours * rate;
     const fl = ensureBillingFlags(grp.id);
-    const receipt = `Hello ${grp.client || 'Team'},\n\nSummary of group classes (${grp.name}) in ${monthLabelEN(appState.year, appState.month)}: ${hours}h × ${rate} PLN = ${total.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} PLN.`;
-    const enc = encodeURIComponent(receipt);
-    return {
+    const receipt = buildGroupSummaryText(grp, hours, total);
+
+    const visPills = gDates.map(dIso => ({
+      dayLabel: fmtDateShort(dIso),
+      statusLabel: '1h · Grupa',
+      statusCls: 'grp'
+    }));
+
+    const item = {
       id: grp.id,
+      slug: grp.name,
       title: grp.name,
       sub: `${grp.client || 'Profitroom'} · ${hours}h × ${fmtPLN(rate)}/h · ${grp.members.length} osób`,
       isInv: true,
       total,
       fl,
       receipt,
-      enc
+      monthPL: mLabel,
+      monthEn: mLabelEn,
+      visTitle: `Terminy grupy (${hours}h)`,
+      visPills,
+      footerLeft: `Godzin w miesiącu: ${hours}h × ${fmtPLN(rate)}`
     };
+    billingItemsCache[grp.id] = item;
+    return item;
   });
 
   const allItems = [...studentRows, ...groupRows].filter(x => x.total > 0 || bf === 'all');
@@ -2046,32 +2446,46 @@ function renderBillingView() {
   const cardsHtml = filtered.length ? filtered.map(item => `
     <div class="bill-card">
       <div class="bill-top">
-        <div>
+        <div style="min-width:0;flex:1;">
           <div class="ind-name">${esc(item.title)}</div>
           <div class="ind-sub">
             <span class="badge ${item.isInv ? 'b-inv' : 'b-cash'}">${item.isInv ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
             <span>${esc(item.sub)}</span>
           </div>
         </div>
-        <strong class="num" style="font-size:17px;">${fmtPLN(item.total)}</strong>
+        <div class="bill-top-right">
+          <strong class="bill-amount num">${fmtPLN(item.total)}</strong>
+          <button type="button" class="paid-toggle-btn ${item.fl.paid ? 'on-ok' : ''}" onclick="toggleBillingFlag('${item.id}', 'paid')">
+            <span>${item.fl.paid ? '✓' : '○'}</span>
+            <span>Opłacone</span>
+          </button>
+        </div>
       </div>
 
-      <div class="bill-toggles">
-        <button type="button" class="toggle-pill ${item.fl.sent ? 'on-info' : ''}" onclick="toggleBillingFlag('${item.id}', 'sent')">
-          <span>${item.fl.sent ? '✓' : '○'}</span>
-          <span>Info wysłane</span>
-        </button>
-        <button type="button" class="toggle-pill ${item.fl.paid ? 'on-ok' : ''}" onclick="toggleBillingFlag('${item.id}', 'paid')">
-          <span>${item.fl.paid ? '✓' : '○'}</span>
-          <span>Opłacone</span>
-        </button>
+      <div class="receipt-box">
+        <div class="receipt-text">${esc(item.receipt)}</div>
+        <div class="receipt-vis-wrap">
+          <div class="receipt-vis-pills">
+            ${item.visPills.length ? item.visPills.map(p => `
+              <div class="receipt-vis-pill">
+                <span class="receipt-vis-day num">${esc(p.dayLabel)}</span>
+                <span class="receipt-vis-st ${p.statusCls}">${esc(p.statusLabel)}</span>
+              </div>
+            `).join('') : '<span class="card-sub">Brak zaliczonych zajęć w tym miesiącu</span>'}
+          </div>
+          <div class="receipt-vis-footer">
+            <span class="card-sub num">${esc(item.footerLeft)}</span>
+            <strong class="num" style="font-size:15px;">${fmtPLN(item.total)}</strong>
+          </div>
+        </div>
       </div>
-
-      <div class="receipt-box">${esc(item.receipt)}</div>
 
       <div class="receipt-actions">
-        <button type="button" class="btn btn-soft btn-sm" onclick="copyWhatsAppText('${item.enc}')">Kopiuj kwitek</button>
-        <button type="button" class="btn btn-primary btn-sm" onclick="openWhatsAppShare('${item.enc}')">Wyślij na WhatsApp</button>
+        <button type="button" class="btn btn-primary btn-sm" style="padding:9px 14px;font-size:13px;" onclick="generateSummaryJpg('${item.id}')">Generuj podsumowanie</button>
+        <button type="button" class="sent-toggle-btn ${item.fl.sent ? 'on-info' : ''}" onclick="toggleBillingFlag('${item.id}', 'sent')">
+          <span>${item.fl.sent ? '✓' : '○'}</span>
+          <span>Wysłane</span>
+        </button>
       </div>
     </div>
   `).join('') : '<div class="card empty-state">Brak pozycji w wybranym filtrze</div>';
@@ -2081,7 +2495,7 @@ function renderBillingView() {
       <div class="card-head">
         <div>
           <div class="card-title">Rozliczenia miesięczne · ${esc(mLabel)}</div>
-          <div class="card-sub">Automatyczna kalkulacja (zajęcia × stawka) oraz gotowe formułki KSeF / bezrachunkowe</div>
+          <div class="card-sub">Podsumowanie bez imion z zestawieniem zajęć 1:1 i eksportem do pliku JPG</div>
         </div>
       </div>
       <div class="kpi-grid">
