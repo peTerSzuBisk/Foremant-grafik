@@ -605,6 +605,20 @@
     border-color: var(--border);
   }
 
+  .bill-due-red {
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--danger);
+    text-align: right;
+    line-height: 1.25;
+  }
+  .bill-due-red.settled {
+    color: var(--ok);
+  }
+  .bill-search-box {
+    margin-top: 10px;
+  }
+
   /* ROZLICZENIA v6 */
   .bill-card {
     background: var(--glass-input); border: 1px solid var(--border);
@@ -4204,8 +4218,10 @@ if (!appState.conSearch) appState.conSearch = '';
 if (!appState.conPickedId) appState.conPickedId = '';
 if (!appState.histPersonFilter) appState.histPersonFilter = '';
 if (!appState.groupCompanies) appState.groupCompanies = {};
+if (!appState.billSearch) appState.billSearch = '';
+if (!appState.billPickedId) appState.billPickedId = '';
 
-let _conInlineEdit = null; // { scope: 'company'|'group', targetId: string, field: 'rate'|'duration' }
+let _conInlineEdit = null;
 
 function ensureGroupCompaniesState() {
   if (!appState.groupCompanies || typeof appState.groupCompanies !== 'object') {
@@ -4291,7 +4307,7 @@ function highlightMatchText(text, query) {
   return `${esc(before)}<span class="con-hl">${esc(match)}</span>${esc(after)}`;
 }
 
-/* Inline editing for Company (rate/duration -> updates all subgroups) and Group (rate/duration -> updates only that group) */
+/* Inline editing for Company and Group */
 function startConInlineEdit(scope, targetId, field) {
   _conInlineEdit = { scope, targetId, field };
   renderAll();
@@ -4376,7 +4392,6 @@ function toggleContractorActive(kind, id) {
   }
 }
 
-/* Override openContractorModal & saveContractor to include active status & company sync */
 const _prevOpenContractorModal = openContractorModal;
 openContractorModal = function(kind = 'individual', id = '', defaultBilling = 'invoice') {
   _prevOpenContractorModal(kind, id, defaultBilling);
@@ -4424,7 +4439,6 @@ saveContractor = function() {
   renderAll();
 };
 
-/* Exclude inactive contractors from Schedule, History, and Billing */
 const _prevRenderScheduleViewV16 = renderScheduleView;
 renderScheduleView = function() {
   ensureGroupCompaniesState();
@@ -4455,25 +4469,6 @@ collectAllLessonEvents = function() {
   }
 };
 
-const _prevRenderBillingViewV16 = renderBillingView;
-renderBillingView = function() {
-  ensureGroupCompaniesState();
-  const savedStudents = appState.students;
-  const savedGroups = appState.groups;
-  appState.students = getActiveStudents();
-  appState.groups = getActiveGroups();
-  try {
-    return _prevRenderBillingViewV16();
-  } finally {
-    appState.students = savedStudents;
-    appState.groups = savedGroups;
-  }
-};
-
-/* Kontrahenci view:
-   - Indywidualni sorted alphabetically by surname
-   - Grupowe grouped by company (e.g. Profitroom) with groups as subgroups; changing rate/time on company updates all its groups, while pencil on a group allows per-group override
-   - Inactive contractors (person or company/group) go to the end of the list and appear greyed out */
 function renderInlineRateOrTime(scope, targetId, field, displayVal, editNumVal) {
   const isEditing = _conInlineEdit && _conInlineEdit.scope === scope && _conInlineEdit.targetId === targetId && _conInlineEdit.field === field;
   if (isEditing) {
@@ -4490,37 +4485,6 @@ function renderInlineRateOrTime(scope, targetId, field, displayVal, editNumVal) 
     <span>${esc(displayVal)}</span>
     <button type="button" class="fee-edit-btn" onclick="startConInlineEdit('${scope}', '${esc(targetId).replace(/'/g, "\\'")}', '${field}')" title="${titleTxt}">${PENCIL_SVG}</button>
   </span>`;
-}
-
-function updateContractorsSearchDomOnly() {
-  const pickWrap = document.getElementById('conPickStripWrap');
-  const cardsWrap = document.getElementById('conCardsListWrap');
-  if (!pickWrap || !cardsWrap) {
-    renderAll();
-    return;
-  }
-  const built = buildContractorsSectionsHtml();
-  pickWrap.innerHTML = built.quickPickHtml;
-  cardsWrap.innerHTML = built.cardsHtml;
-}
-
-function onConSearchInput(val) {
-  appState.conSearch = val || '';
-  if (!appState.conSearch.trim()) {
-    appState.conPickedId = '';
-  }
-  saveState();
-  updateContractorsSearchDomOnly();
-}
-
-function pickSearchedContractor(id) {
-  appState.conPickedId = (appState.conPickedId === id) ? '' : id;
-  saveState();
-  updateContractorsSearchDomOnly();
-  setTimeout(() => {
-    const el = document.getElementById('conCard_' + id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, 40);
 }
 
 function buildContractorsSectionsHtml() {
@@ -4546,7 +4510,6 @@ function buildContractorsSectionsHtml() {
     };
   }).sort((a, b) => a.sortKey.localeCompare(b.sortKey, 'pl', { sensitivity: 'base' }));
 
-  // Group into companies (e.g. Profitroom) with subgroups
   const compMap = new Map();
   (appState.groups || []).forEach(g => {
     const compName = (g.client || 'Profitroom').trim() || 'Profitroom';
@@ -4580,7 +4543,6 @@ function buildContractorsSectionsHtml() {
     stripDiacritics(a.compName).localeCompare(stripDiacritics(b.compName), 'pl', { sensitivity: 'base' })
   );
 
-  // Filter by tab chip
   const showInd = (cf === 'all' || cf === 'individual' || cf === 'invoice' || cf === 'cashless');
   const showGrp = (cf === 'all' || cf === 'group' || cf === 'invoice');
 
@@ -4604,7 +4566,6 @@ function buildContractorsSectionsHtml() {
     };
   }).filter(Boolean) : [];
 
-  // Build unified list where inactive items go to the very end
   const unifiedItems = [];
 
   filteredInd.forEach(item => {
@@ -4623,7 +4584,7 @@ function buildContractorsSectionsHtml() {
           </div>
           <div class="con-grid-row">
             <div class="con-col-name">${highlightMatchText(item.name, q)}</div>
-            <div class="con-col-rate">${renderInlineRateOrTime('group', '', '', '', '') ? '' : ''}${esc(item.rateDisplay)}</div>
+            <div class="con-col-rate">${esc(item.rateDisplay)}</div>
             <div class="con-col-time">${esc(item.timeDisplay)}</div>
           </div>
           <div class="con-badges-row">
@@ -4724,6 +4685,37 @@ function buildContractorsSectionsHtml() {
   return { quickPickHtml, cardsHtml, indCount: indEntries.length, grpCount: companyEntries.length };
 }
 
+function updateContractorsSearchDomOnly() {
+  const pickWrap = document.getElementById('conPickStripWrap');
+  const cardsWrap = document.getElementById('conCardsListWrap');
+  if (!pickWrap || !cardsWrap) {
+    renderAll();
+    return;
+  }
+  const built = buildContractorsSectionsHtml();
+  pickWrap.innerHTML = built.quickPickHtml;
+  cardsWrap.innerHTML = built.cardsHtml;
+}
+
+function onConSearchInput(val) {
+  appState.conSearch = val || '';
+  if (!appState.conSearch.trim()) {
+    appState.conPickedId = '';
+  }
+  saveState();
+  updateContractorsSearchDomOnly();
+}
+
+function pickSearchedContractor(id) {
+  appState.conPickedId = (appState.conPickedId === id) ? '' : id;
+  saveState();
+  updateContractorsSearchDomOnly();
+  setTimeout(() => {
+    const el = document.getElementById('conCard_' + id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 40);
+}
+
 renderContractorsView = function() {
   ensureGroupCompaniesState();
   const cf = appState.conFilter || 'all';
@@ -4756,6 +4748,647 @@ renderContractorsView = function() {
       <div id="conPickStripWrap">${built.quickPickHtml}</div>
     </div>
     <div id="conCardsListWrap" style="display:flex;flex-direction:column;gap:10px;">
+      ${built.cardsHtml}
+    </div>`;
+};
+
+/* ROZLICZENIA v17:
+   - Tylko Imię i nazwisko (bez powielania obok siebie)
+   - Sortowanie alfabetycznie po nazwisku
+   - Kwota "Do zapłaty" na czerwono pod "Opłacone"
+   - Wyszukiwarka na żywo po pierwszych literach (bez skakania klawiatury)
+   - Generowanie PDF ("EWIDENCJA SPRZEDAŻY BEZRACHUNKOWEJ - MIESIĄC ROK") z datą wystawienia
+     korygowaną gdy ostatni dzień miesiąca wypada w niedzielę lub święto -> dzień wcześniej */
+
+function isPolishHoliday(y, m, d) {
+  // m is 1..12
+  const fixed = new Set([
+    `${m}-${d}`
+  ]);
+  const fixedDates = [
+    [1, 1], [1, 6], [5, 1], [5, 3], [8, 15], [11, 1], [11, 11], [12, 25], [12, 26]
+  ];
+  if (fixedDates.some(([fm, fd]) => fm === m && fd === d)) return true;
+
+  // Computus for Easter Sunday in Gregorian calendar
+  const a = y % 19;
+  const b = Math.floor(y / 100);
+  const c = y % 100;
+  const d1 = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d1 - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const mm = Math.floor((a + 11 * h + 22 * l) / 451);
+  const easterMonth = Math.floor((h + l - 7 * mm + 114) / 31);
+  const easterDay = ((h + l - 7 * mm + 114) % 31) + 1;
+
+  const easterDate = new Date(y, easterMonth - 1, easterDay);
+  const checkDate = new Date(y, m - 1, d);
+  const diffDays = Math.round((checkDate - easterDate) / 86400000);
+
+  // Easter Sunday (0), Easter Monday (+1), Corpus Christi (+60)
+  return diffDays === 0 || diffDays === 1 || diffDays === 60;
+}
+
+function getRegisterIssueDate(year, monthIndex) {
+  // monthIndex is 0..11
+  const lastDay = new Date(year, monthIndex + 1, 0).getDate();
+  let dt = new Date(year, monthIndex, lastDay);
+  let steps = 0;
+  while (steps < 10) {
+    const dow = dt.getDay(); // 0 = Sunday
+    const m1 = dt.getMonth() + 1;
+    const d1 = dt.getDate();
+    if (dow === 0 || isPolishHoliday(dt.getFullYear(), m1, d1)) {
+      dt.setDate(dt.getDate() - 1);
+      steps++;
+    } else {
+      break;
+    }
+  }
+  return toISODate(dt);
+}
+
+function amountToWordsPL(amount) {
+  const num = Math.round(Number(amount || 0) * 100) / 100;
+  const whole = Math.floor(num);
+  const grosze = Math.round((num - whole) * 100);
+
+  const jednosci = ['', 'jeden', 'dwa', 'trzy', 'cztery', 'pięć', 'sześć', 'siedem', 'osiem', 'dziewięć'];
+  const nastki = ['dziesięć', 'jedenaście', 'dwanaście', 'trzynaście', 'czternaście', 'piętnaście', 'szesnaście', 'siedemnaście', 'osiemnaście', 'dziewiętnaście'];
+  const dziesiatki = ['', '', 'dwadzieścia', 'trzydzieści', 'czterdzieści', 'pięćdziesiąt', 'sześćdziesiąt', 'siedemdziesiąt', 'osiemdziesiąt', 'dziewięćdziesiąt'];
+  const setki = ['', 'sto', 'dwieście', 'trzysta', 'czterysta', 'pięćset', 'sześćset', 'siedemset', 'osiemset', 'dziewięćset'];
+
+  function tripletToWords(n) {
+    if (n === 0) return '';
+    const s = Math.floor(n / 100);
+    const r = n % 100;
+    const d = Math.floor(r / 10);
+    const j = r % 10;
+    const out = [];
+    if (s > 0) out.push(setki[s]);
+    if (d === 1) {
+      out.push(nastki[j]);
+    } else {
+      if (d > 1) out.push(dziesiatki[d]);
+      if (j > 0) out.push(jednosci[j]);
+    }
+    return out.join(' ');
+  }
+
+  function tysiaceForm(n) {
+    if (n === 1) return 'tysiąc';
+    const last2 = n % 100;
+    const last1 = n % 10;
+    if (last2 >= 12 && last2 <= 14) return 'tysięcy';
+    if (last1 >= 2 && last1 <= 4) return 'tysiące';
+    return 'tysięcy';
+  }
+
+  function zloteForm(n) {
+    if (n === 1) return 'złoty';
+    const last2 = n % 100;
+    const last1 = n % 10;
+    if (last2 >= 12 && last2 <= 14) return 'złotych';
+    if (last1 >= 2 && last1 <= 4) return 'złote';
+    return 'złotych';
+  }
+
+  let words = '';
+  if (whole === 0) {
+    words = 'zero';
+  } else {
+    const parts = [];
+    const tys = Math.floor(whole / 1000);
+    const res = whole % 1000;
+    if (tys > 0) {
+      parts.push(tys === 1 ? 'tysiąc' : `${tripletToWords(tys)} ${tysiaceForm(tys)}`);
+    }
+    if (res > 0) {
+      parts.push(tripletToWords(res));
+    }
+    words = parts.join(' ').trim();
+  }
+
+  const grStr = String(grosze).padStart(2, '0');
+  return `${words} ${zloteForm(whole)} ${grStr}/100`;
+}
+
+/* Pure JS PDF generator supporting Polish diacritics via PDFDocEncoding / TrueType or clean WinAnsi mapping */
+function encodePdfWinAnsiBytes(str) {
+  const map = {
+    'ą': 0xB9, 'ć': 0xE6, 'ę': 0xEA, 'ł': 0xB3, 'ń': 0xF1, 'ó': 0xF3, 'ś': 0x9C, 'ź': 0x9F, 'ż': 0xBF,
+    'Ą': 0xA5, 'Ć': 0xC6, 'Ę': 0xCA, 'Ł': 0xA3, 'Ń': 0xD1, 'Ó': 0xD3, 'Ś': 0x8C, 'Ź': 0x8F, 'Ż': 0xAF,
+    '–': 0x96, '—': 0x97, '·': 0xB7, '„': 0x84, '”': 0x94
+  };
+  const bytes = [];
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (map[ch] !== undefined) {
+      bytes.push(map[ch]);
+    } else {
+      const code = ch.charCodeAt(0);
+      bytes.push(code < 256 ? code : 0x20);
+    }
+  }
+  return new Uint8Array(bytes);
+}
+
+function pdfEscapeString(str) {
+  const bytes = encodePdfWinAnsiBytes(String(str ?? ''));
+  let out = '';
+  for (let i = 0; i < bytes.length; i++) {
+    const b = bytes[i];
+    if (b === 0x28 || b === 0x29 || b === 0x5C) {
+      out += '\\' + String.fromCharCode(b);
+    } else if (b < 32 || b > 126) {
+      out += '\\' + b.toString(8).padStart(3, '0');
+    } else {
+      out += String.fromCharCode(b);
+    }
+  }
+  return `(${out})`;
+}
+
+function buildCashlessRegisterPdfBlob(rows, monthTitleUpper, issueDateStr, totalAmount) {
+  // A4 portrait in points: 595.28 x 841.89
+  const pageW = 595.28;
+  const pageH = 841.89;
+  const marginX = 40;
+  const usableW = pageW - marginX * 2; // 515.28
+
+  const contentParts = [];
+
+  // 1. Subtle diagonal watermark across the page
+  contentParts.push('q');
+  contentParts.push('0.93 0.94 0.93 rg');
+  contentParts.push('BT /F2 26 Tf');
+  contentParts.push('0.866 0.5 -0.5 0.866 115 250 Tm');
+  contentParts.push(`${pdfEscapeString('EWIDENCJA BEZRACHUNKOWA · FOREMANT')} Tj`);
+  contentParts.push('ET');
+  contentParts.push('BT /F2 26 Tf');
+  contentParts.push('0.866 0.5 -0.5 0.866 145 530 Tm');
+  contentParts.push(`${pdfEscapeString('EWIDENCJA BEZRACHUNKOWA · FOREMANT')} Tj`);
+  contentParts.push('ET');
+  contentParts.push('Q');
+
+  // 2. Top-left logo mark + company details below it (like an invoice)
+  let y = pageH - 46;
+  contentParts.push('q');
+  contentParts.push('0.18 0.42 0.33 rg');
+  contentParts.push(`0 0 0 rg`);
+  contentParts.push(`0.82 0.88 0.84 rg`);
+  contentParts.push(`${marginX} ${y - 34} 42 42 re f`);
+  contentParts.push('0.18 0.42 0.33 rg');
+  contentParts.push(`${marginX} ${y - 34} 42 42 re S`);
+  contentParts.push('BT /F2 17 Tf');
+  contentParts.push(`${marginX + 9} ${y - 20} Td`);
+  contentParts.push(`${pdfEscapeString('FM')} Tj`);
+  contentParts.push('ET');
+
+  contentParts.push('BT /F2 12 Tf');
+  contentParts.push(`${marginX + 50} ${y - 14} Td`);
+  contentParts.push(`${pdfEscapeString('FOREMANT Mateusz Formanek')} Tj`);
+  contentParts.push('ET');
+  contentParts.push('BT /F1 8.5 Tf');
+  contentParts.push(`${marginX + 50} ${y - 26} Td`);
+  contentParts.push(`${pdfEscapeString('Business & General English School')} Tj`);
+  contentParts.push('ET');
+  contentParts.push('Q');
+
+  y -= 52;
+  const companyLines = [
+    'FOREMANT Mateusz Formanek',
+    'al. Zygmunta Krasinskiego 32, 64-100 Leszno',
+    'Nr konta: 44 1140 2004 0000 3902 8042 2250',
+    `Data wystawienia ewidencji: ${fmtDateFull(issueDateStr)}`
+  ];
+  companyLines.forEach((ln, idx) => {
+    contentParts.push('BT');
+    contentParts.push(idx === 0 ? '/F2 9.5 Tf' : '/F1 9 Tf');
+    contentParts.push('0.14 0.18 0.16 rg');
+    contentParts.push(`${marginX} ${y - idx * 12.5} Td`);
+    contentParts.push(`${pdfEscapeString(ln)} Tj`);
+    contentParts.push('ET');
+  });
+
+  // 3. Large centered main heading
+  y -= 68;
+  const mainHeading = `EWIDENCJA SPRZEDAZY BEZRACHUNKOWEJ - ${monthTitleUpper}`;
+  // Approximate width for 14.5pt bold
+  const estHeadW = mainHeading.length * 7.4;
+  const headX = Math.max(marginX, (pageW - estHeadW) / 2);
+  contentParts.push('BT /F2 14.5 Tf');
+  contentParts.push('0.08 0.15 0.12 rg');
+  contentParts.push(`${headX.toFixed(1)} ${y.toFixed(1)} Td`);
+  contentParts.push(`${pdfEscapeString(mainHeading)} Tj`);
+  contentParts.push('ET');
+
+  // Underline below centered heading
+  contentParts.push('0.18 0.42 0.33 RG 1.2 w');
+  contentParts.push(`${marginX + 40} ${(y - 8).toFixed(1)} m ${pageW - marginX - 40} ${(y - 8).toFixed(1)} l S`);
+
+  // 4. Table header: Lp. | Data wykonania usługi | Imię i nazwisko / Nazwa nabywcy | Wartość | Sposób zapłaty
+  y -= 32;
+  const colWidths = [34, 96, 215, 86, 84]; // sum = 515
+  const colX = [marginX];
+  for (let i = 0; i < colWidths.length - 1; i++) {
+    colX.push(colX[i] + colWidths[i]);
+  }
+  const headers = ['Lp.', 'Data wykonania', 'Imie i nazwisko / Nabywca', 'Wartosc', 'Sposob zaplaty'];
+
+  const rowH = 22;
+  contentParts.push('0.88 0.92 0.90 rg');
+  contentParts.push(`${marginX} ${(y - 6).toFixed(1)} ${usableW.toFixed(1)} ${rowH} re f`);
+  contentParts.push('0.25 0.35 0.30 RG 0.8 w');
+  contentParts.push(`${marginX} ${(y - 6).toFixed(1)} ${usableW.toFixed(1)} ${rowH} re S`);
+
+  headers.forEach((hTxt, i) => {
+    contentParts.push('BT /F2 8.5 Tf 0.1 0.15 0.13 rg');
+    contentParts.push(`${(colX[i] + 5).toFixed(1)} ${(y + 1).toFixed(1)} Td`);
+    contentParts.push(`${pdfEscapeString(hTxt)} Tj`);
+    contentParts.push('ET');
+  });
+
+  // 5. Data rows
+  y -= rowH;
+  rows.forEach((r, idx) => {
+    if (y < 95) return; // keep room for summary block on page 1
+    if (idx % 2 === 1) {
+      contentParts.push('0.96 0.98 0.97 rg');
+      contentParts.push(`${marginX} ${(y - 6).toFixed(1)} ${usableW.toFixed(1)} ${rowH} re f`);
+    }
+    contentParts.push('0.75 0.80 0.78 RG 0.5 w');
+    contentParts.push(`${marginX} ${(y - 6).toFixed(1)} ${usableW.toFixed(1)} ${rowH} re S`);
+
+    const cells = [
+      String(idx + 1),
+      r.datesText || '-',
+      r.name,
+      Number(r.amount || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zl',
+      'przelewem'
+    ];
+
+    cells.forEach((cTxt, i) => {
+      contentParts.push('BT /F1 8.5 Tf 0.12 0.16 0.14 rg');
+      contentParts.push(`${(colX[i] + 5).toFixed(1)} ${(y + 1).toFixed(1)} Td`);
+      contentParts.push(`${pdfEscapeString(cTxt.slice(0, 44))} Tj`);
+      contentParts.push('ET');
+    });
+
+    y -= rowH;
+  });
+
+  // 6. Total row: Łączna wartość + słownie w nawiasie
+  y -= 10;
+  const totalFormatted = Number(totalAmount || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' zl';
+  const wordsPl = amountToWordsPL(totalAmount);
+  const summaryLine = `Laczna wartosc: ${totalFormatted} (${wordsPl})`;
+
+  contentParts.push('0.91 0.95 0.93 rg');
+  contentParts.push(`${marginX} ${(y - 10).toFixed(1)} ${usableW.toFixed(1)} 30 re f`);
+  contentParts.push('0.18 0.42 0.33 RG 1 w');
+  contentParts.push(`${marginX} ${(y - 10).toFixed(1)} ${usableW.toFixed(1)} 30 re S`);
+
+  contentParts.push('BT /F2 9.5 Tf 0.08 0.15 0.12 rg');
+  contentParts.push(`${(marginX + 10).toFixed(1)} ${(y + 2).toFixed(1)} Td`);
+  contentParts.push(`${pdfEscapeString(summaryLine.slice(0, 96))} Tj`);
+  contentParts.push('ET');
+
+  const streamBody = contentParts.join('\n');
+  const streamBytes = encodePdfWinAnsiBytes(streamBody);
+
+  // Assemble valid PDF 1.4 object structure
+  const objects = [];
+  // 1: Catalog
+  objects.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  // 2: Pages
+  objects.push('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+  // 3: Page
+  objects.push(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW.toFixed(2)} ${pageH.toFixed(2)}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>\nendobj\n`);
+  // 4: Font F1 (Helvetica)
+  objects.push('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n');
+  // 5: Font F2 (Helvetica-Bold)
+  objects.push('5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n');
+  // 6: Content Stream
+  objects.push(`6 0 obj\n<< /Length ${streamBytes.length} >>\nstream\n${streamBody}\nendstream\nendobj\n`);
+
+  let pdfStr = '%PDF-1.4\n';
+  const offsets = [0];
+  objects.forEach(obj => {
+    offsets.push(encodePdfWinAnsiBytes(pdfStr).length);
+    pdfStr += obj;
+  });
+
+  const xrefStart = encodePdfWinAnsiBytes(pdfStr).length;
+  pdfStr += `xref\n0 ${objects.length + 1}\n`;
+  pdfStr += '0000000000 65535 f \n';
+  for (let i = 1; i <= objects.length; i++) {
+    pdfStr += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+  }
+  pdfStr += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
+
+  return new Blob([encodePdfWinAnsiBytes(pdfStr)], { type: 'application/pdf' });
+}
+
+function getCashlessBillingRowsForMonth() {
+  ensureGroupCompaniesState();
+  const ym = currentYM();
+  const activeStudents = getActiveStudents();
+  const rows = [];
+
+  activeStudents.forEach(st => {
+    if (st.billingType === 'invoice') return;
+    const arr = ensureStudentSlots(st.id);
+    const activeSlots = arr.filter(x => x.status === 'present' || x.status === 'late');
+    const count = activeSlots.length;
+    const total = count * Number(st.fee || 0);
+    if (total <= 0) return;
+    const datesText = activeSlots
+      .map(sl => {
+        const iso = slotToISO(sl, ym);
+        return iso ? fmtDateFull(iso) : (sl.day ? `${sl.day}.${String(appState.month + 1).padStart(2, '0')}.${appState.year}` : '');
+      })
+      .filter(Boolean)
+      .join(', ');
+
+    rows.push({
+      id: st.id,
+      name: st.fullName,
+      sortKey: getSurnameSortKey(st.fullName),
+      datesText,
+      amount: total
+    });
+  });
+
+  rows.sort((a, b) => a.sortKey.localeCompare(b.sortKey, 'pl', { sensitivity: 'base' }));
+  return rows;
+}
+
+function downloadCashlessRegisterPdf() {
+  const rows = getCashlessBillingRowsForMonth();
+  const monthUpper = monthLabelPL(appState.year, appState.month).toUpperCase();
+  const issueIso = getRegisterIssueDate(appState.year, appState.month);
+  const totalSum = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
+
+  const blob = buildCashlessRegisterPdfBlob(rows, monthUpper, issueIso, totalSum);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ewidencja-sprzedazy-bezrachunkowej-${currentYM()}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  showToast(`Pobrano PDF: EWIDENCJA SPRZEDAŻY BEZRACHUNKOWEJ - ${monthUpper}`);
+}
+
+function onBillSearchInput(val) {
+  appState.billSearch = val || '';
+  if (!appState.billSearch.trim()) {
+    appState.billPickedId = '';
+  }
+  saveState();
+  updateBillingSearchDomOnly();
+}
+
+function pickSearchedBilling(id) {
+  appState.billPickedId = (appState.billPickedId === id) ? '' : id;
+  saveState();
+  updateBillingSearchDomOnly();
+  setTimeout(() => {
+    const el = document.getElementById('billCard_' + id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 40);
+}
+
+function buildBillingItemsList() {
+  ensureGroupCompaniesState();
+  const mLabel = monthLabelPL(appState.year, appState.month);
+  const mLabelEn = monthLabelEN(appState.year, appState.month);
+  const ym = currentYM();
+  billingItemsCache = {};
+
+  const activeStudents = getActiveStudents();
+  const activeGroups = getActiveGroups();
+
+  const studentRows = activeStudents.map(st => {
+    const arr = ensureStudentSlots(st.id);
+    const activeSlots = arr.filter(x => x.status === 'present' || x.status === 'late');
+    const count = activeSlots.length;
+    const total = count * Number(st.fee || 0);
+    const fl = ensureBillingFlags(st.id);
+    const isInv = st.billingType === 'invoice';
+    const receipt = buildSummaryText(isInv, total);
+
+    const visPills = activeSlots.map(slot => {
+      const iso = slotToISO(slot, ym);
+      const dayLabel = iso ? fmtDateShort(iso) : (slot.day ? String(slot.day) : '-');
+      const statusLabel = slot.status === 'late' ? 'Late cancellation' : 'Present';
+      return { dayLabel, statusLabel, statusCls: slot.status === 'late' ? 'late' : 'present' };
+    });
+
+    const item = {
+      id: st.id,
+      slug: st.fullName,
+      title: st.fullName,
+      sortKey: getSurnameSortKey(st.fullName),
+      isGroup: false,
+      sub: `${count} × ${fmtPLN(st.fee)} (${st.duration}')`,
+      isInv,
+      total,
+      fl,
+      receipt,
+      monthPL: mLabel,
+      monthEn: mLabelEn,
+      visTitle: `Zajęcia w miesiącu (${count})`,
+      visPills,
+      footerLeft: `Zajęć w miesiącu: ${count} × ${fmtPLN(st.fee)}`
+    };
+    billingItemsCache[st.id] = item;
+    return item;
+  }).sort((a, b) => a.sortKey.localeCompare(b.sortKey, 'pl', { sensitivity: 'base' }));
+
+  const groupRows = activeGroups.map(grp => {
+    const gData = ensureGroupMonthData(grp.id);
+    const gDates = Object.keys(gData).sort();
+    const hours = gDates.length;
+    const rate = Number(grp.ratePerHour || 170);
+    const total = hours * rate;
+    const fl = ensureBillingFlags(grp.id);
+    const receipt = buildGroupSummaryText(grp, hours, total);
+
+    const visPills = gDates.map(dIso => ({
+      dayLabel: fmtDateShort(dIso),
+      statusLabel: '1h · Grupa',
+      statusCls: 'grp'
+    }));
+
+    const item = {
+      id: grp.id,
+      slug: grp.name,
+      title: grp.name,
+      sortKey: stripDiacritics(`${grp.client || 'Profitroom'} ${grp.name}`),
+      isGroup: true,
+      sub: `${grp.client || 'Profitroom'} · ${hours}h × ${fmtPLN(rate)}/h · ${grp.members.length} osób`,
+      isInv: true,
+      total,
+      fl,
+      receipt,
+      monthPL: mLabel,
+      monthEn: mLabelEn,
+      visTitle: `Terminy grupy (${hours}h)`,
+      visPills,
+      footerLeft: `Godzin w miesiącu: ${hours}h × ${fmtPLN(rate)}`
+    };
+    billingItemsCache[grp.id] = item;
+    return item;
+  }).sort((a, b) => a.sortKey.localeCompare(b.sortKey, 'pl', { sensitivity: 'base' }));
+
+  return [...studentRows, ...groupRows];
+}
+
+function buildBillingCardsAndPickHtml() {
+  const bf = appState.billingFilter || 'all';
+  const q = appState.billSearch || '';
+  const pickedId = appState.billPickedId || '';
+  const qNorm = stripDiacritics(q.trim());
+
+  const allItems = buildBillingItemsList().filter(x => x.total > 0 || bf === 'all');
+
+  const filtered = allItems.filter(x => {
+    if (bf === 'invoice') return x.isInv;
+    if (bf === 'cashless') return !x.isInv;
+    if (bf === 'unpaid') return !x.fl.paid;
+    return true;
+  });
+
+  const matched = qNorm
+    ? filtered.filter(x => {
+        const hay = stripDiacritics(`${x.title} ${x.sortKey} ${x.sub}`);
+        return hay.includes(qNorm);
+      })
+    : filtered;
+
+  const finalList = pickedId ? matched.filter(x => x.id === pickedId) : matched;
+
+  const quickPickHtml = (qNorm && matched.length)
+    ? `<div class="con-pick-strip">
+        <span class="card-sub" style="font-weight:800;">Dopasowani (${matched.length}):</span>
+        ${matched.slice(0, 8).map(m => `
+          <button type="button" class="con-pick-pill ${pickedId === m.id ? 'selected' : ''}" onclick="pickSearchedBilling('${m.id}')">
+            ${esc(m.title)}
+          </button>
+        `).join('')}
+        ${pickedId ? `<button type="button" class="btn btn-soft btn-sm" onclick="pickSearchedBilling('${pickedId}')">Pokaż wszystkie dopasowania</button>` : ''}
+      </div>`
+    : '';
+
+  const cardsHtml = finalList.length ? finalList.map(item => {
+    const dueAmount = item.fl.paid ? 0 : item.total;
+    const isHl = !!(qNorm || pickedId === item.id);
+    return `
+    <div class="bill-card ${isHl ? 'matched' : ''}" id="billCard_${item.id}">
+      <div class="bill-top">
+        <div style="min-width:0;flex:1;">
+          <div class="ind-name">${highlightMatchText(item.title, q)}</div>
+          <div class="ind-sub">
+            <span class="badge ${item.isInv ? 'b-inv' : 'b-cash'}">${item.isInv ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
+            <span>${esc(item.sub)}</span>
+          </div>
+        </div>
+        <div class="bill-top-right">
+          <strong class="bill-amount num">${fmtPLN(item.total)}</strong>
+          <button type="button" class="paid-toggle-btn ${item.fl.paid ? 'on-ok' : ''}" onclick="toggleBillingFlag('${item.id}', 'paid')">
+            <span>${item.fl.paid ? '✓' : '○'}</span>
+            <span>Opłacone</span>
+          </button>
+          <div class="bill-due-red num ${item.fl.paid ? 'settled' : ''}">Do zapłaty: ${fmtPLN(dueAmount)}</div>
+        </div>
+      </div>
+
+      <div class="receipt-box">
+        <div class="receipt-text">${esc(item.receipt)}</div>
+        <div class="receipt-vis-wrap">
+          <div class="receipt-vis-pills">
+            ${item.visPills.length ? item.visPills.map(p => `
+              <div class="receipt-vis-pill">
+                <span class="receipt-vis-day num">${esc(p.dayLabel)}</span>
+                <span class="receipt-vis-st ${p.statusCls}">${esc(p.statusLabel)}</span>
+              </div>
+            `).join('') : '<span class="card-sub">Brak zaliczonych zajęć w tym miesiącu</span>'}
+          </div>
+          <div class="receipt-vis-footer">
+            <span class="card-sub num">${esc(item.footerLeft)}</span>
+            <strong class="num" style="font-size:15px;">${fmtPLN(item.total)}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="receipt-actions">
+        <button type="button" class="btn btn-primary btn-sm" style="padding:9px 14px;font-size:13px;" onclick="generateSummaryJpg('${item.id}')">Generuj podsumowanie</button>
+        <button type="button" class="sent-toggle-btn ${item.fl.sent ? 'on-info' : ''}" onclick="toggleBillingFlag('${item.id}', 'sent')">
+          <span>${item.fl.sent ? '✓' : '○'}</span>
+          <span>Wysłane</span>
+        </button>
+      </div>
+    </div>
+  `;
+  }).join('') : '<div class="card empty-state">Brak pozycji spełniających kryteria</div>';
+
+  return { quickPickHtml, cardsHtml, allCount: allItems.length, sumAll: allItems.reduce((s, x) => s + x.total, 0), sumInv: allItems.filter(x => x.isInv).reduce((s, x) => s + x.total, 0), sumCash: allItems.filter(x => !x.isInv).reduce((s, x) => s + x.total, 0), sumPaid: allItems.filter(x => x.fl.paid).reduce((s, x) => s + x.total, 0) };
+}
+
+function updateBillingSearchDomOnly() {
+  const pickWrap = document.getElementById('billPickStripWrap');
+  const cardsWrap = document.getElementById('billCardsListWrap');
+  if (!pickWrap || !cardsWrap) {
+    renderAll();
+    return;
+  }
+  const built = buildBillingCardsAndPickHtml();
+  pickWrap.innerHTML = built.quickPickHtml;
+  cardsWrap.innerHTML = built.cardsHtml;
+}
+
+renderBillingView = function() {
+  const mLabel = monthLabelPL(appState.year, appState.month);
+  const bf = appState.billingFilter || 'all';
+  const q = appState.billSearch || '';
+  const built = buildBillingCardsAndPickHtml();
+  const issueIso = getRegisterIssueDate(appState.year, appState.month);
+
+  return `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Rozliczenia miesięczne · ${esc(mLabel)}</div>
+          <div class="card-sub">Ewidencja bezrachunkowa (data wystawienia: ${fmtDateFull(issueIso)}) · sortowane po nazwisku</div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="downloadCashlessRegisterPdf()">Pobierz PDF (Ewidencja)</button>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-box"><small>Należności razem</small><strong class="num">${fmtPLN(built.sumAll)}</strong></div>
+        <div class="kpi-box"><small>Faktura</small><strong class="num text-ok">${fmtPLN(built.sumInv)}</strong></div>
+        <div class="kpi-box"><small>Ewidencja bezrachunkowa</small><strong class="num">${fmtPLN(built.sumCash)}</strong></div>
+        <div class="kpi-box"><small>Opłacone</small><strong class="num text-ok">${fmtPLN(built.sumPaid)}</strong></div>
+      </div>
+      <div class="scroll-row" style="margin-top:12px;">
+        <button type="button" class="chip ${bf==='all'?'active':''}" onclick="setBillingFilter('all')">Wszystkie (${built.allCount})</button>
+        <button type="button" class="chip ${bf==='invoice'?'active':''}" onclick="setBillingFilter('invoice')">Faktura</button>
+        <button type="button" class="chip ${bf==='cashless'?'active':''}" onclick="setBillingFilter('cashless')">Ewidencja bezrachunkowa</button>
+        <button type="button" class="chip ${bf==='unpaid'?'active':''}" onclick="setBillingFilter('unpaid')">Nieopłacone</button>
+      </div>
+      <div class="bill-search-box">
+        <input type="text" id="billSearchInput" class="con-search-input" value="${esc(q)}" oninput="onBillSearchInput(this.value)" placeholder="Wpisz pierwsze litery nazwiska lub imienia..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+      </div>
+      <div id="billPickStripWrap">${built.quickPickHtml}</div>
+    </div>
+    <div id="billCardsListWrap" style="display:flex;flex-direction:column;gap:10px;">
       ${built.cardsHtml}
     </div>`;
 };
