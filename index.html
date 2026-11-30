@@ -439,6 +439,18 @@
     background: var(--glass); border: 1px solid var(--border);
   }
 
+  /* KONTRAHENCI & FILTRY */
+  .con-card {
+    background: var(--glass-input); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px;
+    display: flex; flex-direction: column; gap: 8px;
+    transition: border-color 0.15s;
+  }
+  .con-card:hover { border-color: var(--accent); }
+  .con-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .con-name { font-size: 15.5px; font-weight: 900; }
+  .con-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
   /* ROZLICZENIA v6 */
   .bill-card {
     background: var(--glass-input); border: 1px solid var(--border);
@@ -698,7 +710,7 @@
     </div>
     <input type="hidden" id="editStudentId" />
     <div class="field">
-      <label>Nazwa grupy / ucznia (np. Jagoda, Columbia Express)</label>
+      <label>Nazwa grupy / kursanta (np. Jagoda, Columbia Express)</label>
       <input type="text" class="input" id="stGroupName" required placeholder="np. Jagoda" />
     </div>
     <div class="row-2">
@@ -882,6 +894,89 @@
       <button type="button" class="btn btn-soft" onclick="closeModal('modalSummaryJpg')">Zamknij</button>
       <button type="button" class="btn btn-soft" id="btnShareJpg" style="display:none;" onclick="shareGeneratedJpg()">Udostępnij</button>
       <button type="button" class="btn btn-primary" style="flex:1;" onclick="downloadGeneratedJpg()">Pobierz JPG</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL: DODAJ / EDYTUJ KONTRAHENTA (KURSANT LUB GRUPA) -->
+<div class="modal-bg" id="modalContractor" onclick="bgClose(event,'modalContractor')">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="contractorModalTitle">Kontrahent</div>
+      <button type="button" class="close-x" onclick="closeModal('modalContractor')">&times;</button>
+    </div>
+    <input type="hidden" id="editContractorKind" />
+    <input type="hidden" id="editContractorId" />
+
+    <div class="row-2">
+      <div class="field">
+        <label>Rodzaj zajęć</label>
+        <select class="input" id="conLessonKind" onchange="onConLessonKindChange()">
+          <option value="individual">Indywidualne</option>
+          <option value="group">Grupowe</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Rozliczenie</label>
+        <select class="input" id="conBillingType">
+          <option value="invoice">Faktura</option>
+          <option value="cashless">Ewidencja bezrachunkowa</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="conIndFields">
+      <div class="row-2">
+        <div class="field">
+          <label>Imię i nazwisko kursanta</label>
+          <input type="text" class="input" id="conFullName" placeholder="np. Kacper Szynalski" />
+        </div>
+        <div class="field">
+          <label>Typ zajęć</label>
+          <select class="input" id="conIsPair">
+            <option value="0">Indywidualne</option>
+            <option value="1">Para / duet</option>
+          </select>
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label>Stawka za zajęcia (PLN)</label>
+          <input type="number" step="1" min="0" class="input num" id="conFee" placeholder="150" />
+        </div>
+        <div class="field">
+          <label>Czas trwania (min)</label>
+          <input type="number" step="5" min="15" class="input num" id="conDuration" placeholder="60" />
+        </div>
+      </div>
+    </div>
+
+    <div id="conGrpFields" style="display:none;">
+      <div class="field">
+        <label>Nazwa grupy</label>
+        <input type="text" class="input" id="conGrpName" placeholder="np. Grupa 1 - WT 13:00 (B1/B2)" />
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label>Firma / Klient</label>
+          <input type="text" class="input" id="conGrpCompany" placeholder="np. Profitroom" />
+        </div>
+        <div class="field">
+          <label>Stawka za 1h za grupę (PLN)</label>
+          <input type="number" step="1" min="0" class="input num" id="conGrpRate" placeholder="170" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Członkowie grupy (po jednym w linii)</label>
+        <textarea class="input" id="conGrpMembers" rows="4" style="min-height:95px;resize:vertical;" placeholder="Imię i nazwisko kursanta"></textarea>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn btn-danger" id="btnDeleteContractor" style="display:none;" onclick="deleteCurrentContractor()">Usuń</button>
+      <button type="button" class="btn btn-soft" onclick="closeModal('modalContractor')">Anuluj</button>
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="saveContractor()">Zapisz</button>
     </div>
   </div>
 </div>
@@ -1272,7 +1367,7 @@ function openStudentModal(stId = '', defaultBilling = 'invoice') {
   if (stId) {
     const st = appState.students.find(x => x.id === stId);
     if (!st) return;
-    document.getElementById('studentModalTitle').textContent = 'Edytuj ucznia';
+    document.getElementById('studentModalTitle').textContent = 'Edytuj kursanta';
     document.getElementById('btnDeleteStudent').style.display = 'inline-flex';
     document.getElementById('stGroupName').value = st.groupName || '';
     document.getElementById('stFullName').value = st.fullName || '';
@@ -1281,7 +1376,7 @@ function openStudentModal(stId = '', defaultBilling = 'invoice') {
     document.getElementById('stBillingType').value = st.billingType || 'invoice';
     document.getElementById('stIsPair').value = st.isPair ? '1' : '0';
   } else {
-    document.getElementById('studentModalTitle').textContent = 'Nowy uczeń indywidualny';
+    document.getElementById('studentModalTitle').textContent = 'Nowy kursant indywidualny';
     document.getElementById('btnDeleteStudent').style.display = 'none';
     document.getElementById('stGroupName').value = '';
     document.getElementById('stFullName').value = '';
@@ -1314,7 +1409,7 @@ function saveStudent() {
     const newId = uid('st');
     appState.students.push({ id: newId, ...payload });
     ensureStudentSlots(newId);
-    showToast('Dodano ucznia');
+    showToast('Dodano kursanta');
   }
   saveState();
   closeModal('modalStudent');
@@ -1328,7 +1423,7 @@ function deleteCurrentStudent() {
   saveState();
   closeModal('modalStudent');
   renderAll();
-  showToast('Usunięto ucznia');
+  showToast('Usunięto kursanta');
 }
 
 /* GRUPY I FREKWENCJA - WYBÓR Z LISTY + WYBÓR STATUSU Z LEGENDY */
@@ -1866,7 +1961,7 @@ function renderScheduleView() {
             <div class="card-title">Zajęcia indywidualne · ${esc(monthLabelPL(appState.year, appState.month))}</div>
             <div class="card-sub">Plus dodaje dzisiejszą datę, ołówek pozwala zmienić datę ręcznie</div>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" onclick="openStudentModal('', 'invoice')">+ Nowy uczeń</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openStudentModal('', 'invoice')">+ Nowy kursant</button>
         </div>
         <div class="kpi-grid">
           <div class="kpi-box"><small>Kursanci</small><strong class="num">${appState.students.length}</strong></div>
@@ -1884,7 +1979,7 @@ function renderScheduleView() {
         <button type="button" class="btn btn-soft btn-sm" onclick="openStudentModal('', 'invoice')">+ Dodaj na fakturę</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:9px;">
-        ${invStudents.length ? invStudents.map(renderStudentCard).join('') : '<div class="card empty-state">Brak uczniów na fakturę</div>'}
+        ${invStudents.length ? invStudents.map(renderStudentCard).join('') : '<div class="card empty-state">Brak kursantów na fakturę</div>'}
       </div>
 
       <div class="section-banner">
@@ -1895,7 +1990,7 @@ function renderScheduleView() {
         <button type="button" class="btn btn-soft btn-sm" onclick="openStudentModal('', 'cashless')">+ Dodaj do ewidencji</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:9px;">
-        ${cashStudents.length ? cashStudents.map(renderStudentCard).join('') : '<div class="card empty-state">Brak uczniów w ewidencji bezrachunkowej</div>'}
+        ${cashStudents.length ? cashStudents.map(renderStudentCard).join('') : '<div class="card empty-state">Brak kursantów w ewidencji bezrachunkowej</div>'}
       </div>`;
   } else if (sub === 'groups') {
     const grp = appState.groups.find(g => g.id === appState.selectedGroupId) || appState.groups[0];
@@ -2212,12 +2307,34 @@ function generateSummaryJpg(itemId) {
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // English summary text
-    ctx.fillStyle = '#1f2e28';
-    ctx.font = `500 22px ${fontFamily}`;
+    // English summary text (slightly smaller font for bank account in parentheses so it stays on one line)
     let ty = textBoxTop + 18;
+    const baseTextFont = `500 22px ${fontFamily}`;
+    const acctFont = `600 18.5px ${fontFamily}`;
     textLines.forEach(line => {
-      if (line) ctx.fillText(line, pad + 28, ty);
+      if (line) {
+        const match = line.match(/^(.*\()([^)]+)(\).*)$/);
+        if (match && /\d[\d\s]{10,}\d/.test(match[2])) {
+          let xCur = pad + 28;
+          ctx.fillStyle = '#1f2e28';
+          ctx.font = baseTextFont;
+          ctx.fillText(match[1], xCur, ty);
+          xCur += ctx.measureText(match[1]).width;
+
+          ctx.fillStyle = '#16261f';
+          ctx.font = acctFont;
+          ctx.fillText(match[2], xCur, ty);
+          xCur += ctx.measureText(match[2]).width;
+
+          ctx.fillStyle = '#1f2e28';
+          ctx.font = baseTextFont;
+          ctx.fillText(match[3], xCur, ty);
+        } else {
+          ctx.fillStyle = '#1f2e28';
+          ctx.font = baseTextFont;
+          ctx.fillText(line, pad + 28, ty);
+        }
+      }
       ty += lineH;
     });
 
@@ -2531,6 +2648,711 @@ function renderStagePlaceholder(title, desc, nextStageText) {
       </div>
     </div>`;
 }
+
+
+if (!appState.indFilter) appState.indFilter = 'all';
+if (!appState.selectedStudentId) appState.selectedStudentId = '';
+if (!appState.conFilter) appState.conFilter = 'all';
+if (!appState.histWeekAnchor) appState.histWeekAnchor = todayISO(0);
+if (!appState.histMonthAnchor) appState.histMonthAnchor = todayISO(0);
+
+function setIndFilter(f) {
+  appState.indFilter = f;
+  saveState();
+  renderAll();
+}
+
+function setConFilter(f) {
+  appState.conFilter = f;
+  saveState();
+  renderAll();
+}
+
+function onSelectStudentDropdown(val) {
+  appState.selectedStudentId = val || '';
+  saveState();
+  renderAll();
+}
+
+function onHistPeriodPick(mode, isoVal) {
+  if (!isoVal) return;
+  if (mode === 'week') {
+    appState.histWeekAnchor = isoVal;
+    appState.histAnchor = isoVal;
+  } else if (mode === 'month') {
+    appState.histMonthAnchor = isoVal;
+    appState.histAnchor = isoVal;
+  } else {
+    appState.histAnchor = isoVal;
+  }
+  saveState();
+  renderAll();
+}
+
+/* Override getHistBounds so week and month use their own right-side date selector */
+const _origGetHistBounds = getHistBounds;
+getHistBounds = function() {
+  const mode = appState.histMode || 'week';
+  if (mode === 'week') {
+    const iso = appState.histWeekAnchor || appState.histAnchor || todayISO(0);
+    const [y, m, d] = iso.split('-').map(Number);
+    const a = new Date(y, m - 1, d);
+    const dow = (a.getDay() + 6) % 7;
+    const start = new Date(a.getFullYear(), a.getMonth(), a.getDate() - dow);
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+    const f = toISODate(start), t = toISODate(end);
+    return { from: f, to: t, label: `${fmtDateShort(f)} - ${fmtDateFull(t)}` };
+  }
+  if (mode === 'month') {
+    const iso = appState.histMonthAnchor || appState.histAnchor || todayISO(0);
+    const [y, m, d] = iso.split('-').map(Number);
+    const a = new Date(y, m - 1, d);
+    const start = new Date(a.getFullYear(), a.getMonth(), 1);
+    const end = new Date(a.getFullYear(), a.getMonth() + 1, 0);
+    return { from: toISODate(start), to: toISODate(end), label: monthLabelPL(a.getFullYear(), a.getMonth()) };
+  }
+  return _origGetHistBounds();
+};
+
+/* Override renderHistoryView to put date picker on the right side for Day, Week, and Month */
+renderHistoryView = function() {
+  const mode = appState.histMode || 'week';
+  const hType = appState.histType || 'all';
+  const { from, to, label } = getHistBounds();
+
+  const allEvents = collectAllLessonEvents().filter(ev => {
+    if (ev.date < from || ev.date > to) return false;
+    if (hType === 'individual' && ev.kind !== 'individual') return false;
+    if (hType === 'group' && ev.kind !== 'group') return false;
+    return true;
+  });
+
+  const sumTotal = allEvents.reduce((s, e) => s + e.amount, 0);
+  const indEvs = allEvents.filter(e => e.kind === 'individual');
+  const grpEvs = allEvents.filter(e => e.kind === 'group');
+  const sumInd = indEvs.reduce((s, e) => s + e.amount, 0);
+  const sumGrp = grpEvs.reduce((s, e) => s + e.amount, 0);
+  const sumInv = allEvents.filter(e => e.isInvoice).reduce((s, e) => s + e.amount, 0);
+  const sumCash = allEvents.filter(e => !e.isInvoice).reduce((s, e) => s + e.amount, 0);
+
+  const byDay = {};
+  allEvents.forEach(ev => {
+    if (!byDay[ev.date]) byDay[ev.date] = [];
+    byDay[ev.date].push(ev);
+  });
+  const dayKeys = Object.keys(byDay).sort((a, b) => b.localeCompare(a));
+
+  const dayCardsHtml = dayKeys.length ? dayKeys.map(dIso => {
+    const items = byDay[dIso];
+    const daySum = items.reduce((s, e) => s + e.amount, 0);
+    return `
+      <div class="hist-day-card">
+        <div class="hist-day-head">
+          <div>
+            <div style="font-size:14.5px;font-weight:900;">${esc(weekdayPL(dIso))}, ${fmtDateFull(dIso)}</div>
+            <div class="card-sub">${items.length} zajęć w tym dniu</div>
+          </div>
+          <strong class="num text-ok" style="font-size:16px;">+${fmtPLN(daySum)}</strong>
+        </div>
+        ${items.map(it => `
+          <div class="hist-item-row">
+            <div style="min-width:0;">
+              <div style="font-size:13.5px;font-weight:800;">${esc(it.title)}</div>
+              <div class="ind-sub" style="margin-top:2px;">
+                <span class="badge ${it.kind === 'group' ? 'b-pair' : (it.isInvoice ? 'b-inv' : 'b-cash')}">${it.kind === 'group' ? 'Grupa' : (it.isInvoice ? 'Faktura' : 'Ewidencja')}</span>
+                <span>${esc(it.sub)}</span>
+              </div>
+            </div>
+            <strong class="num" style="font-size:14px;flex-shrink:0;">${fmtPLN(it.amount)}</strong>
+          </div>
+        `).join('')}
+      </div>`;
+  }).join('') : `<div class="card empty-state">Brak zaliczonych zajęć w okresie: ${esc(label)}</div>`;
+
+  const pickerVal = mode === 'week'
+    ? (appState.histWeekAnchor || appState.histAnchor || todayISO(0))
+    : (mode === 'month'
+      ? (appState.histMonthAnchor || appState.histAnchor || todayISO(0))
+      : (appState.histAnchor || todayISO(0)));
+
+  const rangeControlsHtml = mode === 'custom'
+    ? `<div class="row-2" style="margin-top:10px;">
+        <div class="field" style="margin:0;"><label>Od daty</label><input type="date" id="histFromInp" class="input" value="${esc(appState.histCustomFrom || '')}" onchange="onHistCustomChange()" /></div>
+        <div class="field" style="margin:0;"><label>Do daty</label><input type="date" id="histToInp" class="input" value="${esc(appState.histCustomTo || '')}" onchange="onHistCustomChange()" /></div>
+      </div>`
+    : `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        <div class="month-nav">
+          <button type="button" onclick="shiftHistPeriod(-1)">&lt;</button>
+          <span class="num">${esc(label)}</span>
+          <button type="button" onclick="shiftHistPeriod(1)">&gt;</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <input type="date" class="input" style="padding:6px 10px;width:auto;font-size:12.5px;" value="${esc(pickerVal)}" onchange="onHistPeriodPick('${mode}', this.value)" title="Wybierz datę dla okresu" />
+          <button type="button" class="btn btn-soft btn-sm" onclick="setHistAnchorToday()">Dzisiaj</button>
+        </div>
+      </div>`;
+
+  return `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Historia grafiku i zarobki</div>
+          <div class="card-sub">Podgląd zajęć i przychodu za wybrany dzień, tydzień, miesiąc lub dowolny okres</div>
+        </div>
+      </div>
+      <div class="scroll-row">
+        <button type="button" class="chip ${mode==='day'?'active':''}" onclick="setHistMode('day')">Dzień</button>
+        <button type="button" class="chip ${mode==='week'?'active':''}" onclick="setHistMode('week')">Tydzień</button>
+        <button type="button" class="chip ${mode==='month'?'active':''}" onclick="setHistMode('month')">Miesiąc</button>
+        <button type="button" class="chip ${mode==='custom'?'active':''}" onclick="setHistMode('custom')">Własny okres</button>
+      </div>
+      ${rangeControlsHtml}
+      <div class="scroll-row" style="margin-top:10px;">
+        <button type="button" class="chip ${hType==='all'?'active':''}" onclick="setHistType('all')">Wszystkie</button>
+        <button type="button" class="chip ${hType==='individual'?'active':''}" onclick="setHistType('individual')">Indywidualne</button>
+        <button type="button" class="chip ${hType==='group'?'active':''}" onclick="setHistType('group')">Grupowe</button>
+      </div>
+      <div class="kpi-grid" style="margin-top:12px;">
+        <div class="kpi-box"><small>Zarobek w okresie</small><strong class="num text-ok">${fmtPLN(sumTotal)}</strong></div>
+        <div class="kpi-box"><small>Indywidualne (${indEvs.length})</small><strong class="num">${fmtPLN(sumInd)}</strong></div>
+        <div class="kpi-box"><small>Grupowe (${grpEvs.length}h)</small><strong class="num">${fmtPLN(sumGrp)}</strong></div>
+        <div class="kpi-box"><small>Faktura / Ewidencja</small><strong class="num" style="font-size:13.5px;">${fmtPLN(sumInv)} / ${fmtPLN(sumCash)}</strong></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      ${dayCardsHtml}
+    </div>`;
+};
+
+/* Override renderStudentCard: tylko Imię i nazwisko (bez "Kacper · Kacper Szynalski") */
+renderStudentCard = function(st) {
+  const arr = ensureStudentSlots(st.id);
+  const ym = currentYM();
+  const { count, total } = calcStudentCountAndTotal(st);
+  const billingBadge = st.billingType === 'invoice'
+    ? '<span class="badge b-inv">Faktura</span>'
+    : '<span class="badge b-cash">Ewidencja bezrachunkowa</span>';
+  const pairBadge = st.isPair ? '<span class="badge b-pair">Para / duet</span>' : '';
+
+  const slotsHtml = arr.map((slot, idx) => {
+    const iso = slotToISO(slot, ym);
+    const dayTxt = iso ? fmtDateShort(iso) : '+ data';
+    const stMeta = IND_STATUS_CYCLE.find(x => x.code === slot.status) || IND_STATUS_CYCLE[2];
+    return `
+      <div class="slot-pair-cell">
+        <div class="slot-date-box">
+          <button type="button" class="slot-day-btn num" onclick="openStudentDateEdit('${st.id}', ${idx})" title="Kliknij, aby wybrać datę">${esc(dayTxt)}</button>
+          <button type="button" class="fee-edit-btn" onclick="openStudentDateEdit('${st.id}', ${idx})" title="Edytuj datę ręcznie">${PENCIL_SVG}</button>
+        </div>
+        <button type="button" class="slot-status-btn ${stMeta.cls}" onclick="cycleStudentSlotStatus('${st.id}', ${idx})" title="Kliknij, aby przełączyć: Present / Late cancellation / Empty">${esc(stMeta.label)}</button>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="ind-card">
+      <div class="ind-top">
+        <div>
+          <div class="ind-name">${esc(st.fullName)}</div>
+          <div class="ind-sub">
+            ${billingBadge}
+            ${pairBadge}
+            <span class="fee-inline-wrap num">
+              <span>Stawka:</span>
+              ${inlineEditState.studentId === st.id
+                ? `<input type="number" step="1" min="0" id="inlineFee_${st.id}" class="fee-inline-input num" value="${esc(st.fee)}" onkeydown="if(event.key==='Enter'){event.preventDefault();commitInlineStudentFee('${st.id}',this.value);}else if(event.key==='Escape'){inlineEditState.studentId=null;renderAll();}" onblur="commitInlineStudentFee('${st.id}',this.value)" />`
+                : `<strong>${fmtPLN(st.fee)}</strong><button type="button" class="fee-edit-btn" onclick="startInlineStudentFee('${st.id}')" title="Zmień kwotę za zajęcia">${PENCIL_SVG}</button>`}
+              <span>(${st.duration}')</span>
+            </span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" onclick="openStudentModal('${st.id}')">Edytuj</button>
+      </div>
+      <div class="slots-grid-wrap">
+        <div class="slots-grid">${slotsHtml}</div>
+        <div class="slot-adj-group">
+          <button type="button" class="step-btn" onclick="addStudentSlot('${st.id}')" title="Dodaj dzisiejszą datę">+</button>
+          <button type="button" class="step-btn" onclick="removeStudentSlot('${st.id}')" title="Usuń ostatnie pole">-</button>
+        </div>
+      </div>
+      <div class="ind-footer">
+        <span class="card-sub num">Zajęć w miesiącu: <strong>${count}</strong> × ${fmtPLN(st.fee)}</span>
+        <strong class="num" style="font-size:15px;">${fmtPLN(total)}</strong>
+      </div>
+    </div>`;
+};
+
+/* Override collectAllLessonEvents so history shows clean Imię i nazwisko for individual lessons */
+collectAllLessonEvents = function() {
+  const events = [];
+  Object.entries(appState.slotsByMonth || {}).forEach(([ym, stMap]) => {
+    Object.entries(stMap || {}).forEach(([stId, slots]) => {
+      const st = appState.students.find(x => x.id === stId);
+      if (!st || !Array.isArray(slots)) return;
+      slots.forEach(slot => {
+        if (slot.status !== 'present' && slot.status !== 'late') return;
+        const iso = slotToISO(slot, ym);
+        if (!iso) return;
+        events.push({
+          date: iso,
+          kind: 'individual',
+          title: st.fullName,
+          sub: `${slot.status === 'late' ? 'Late cancellation' : 'Present'} · ${st.duration}' · ${st.isPair ? 'Para / duet' : 'Indywidualne'}`,
+          isInvoice: st.billingType === 'invoice',
+          amount: Number(st.fee || 0)
+        });
+      });
+    });
+  });
+
+  Object.entries(appState.groupAttendanceByMonth || {}).forEach(([ym, gMap]) => {
+    Object.entries(gMap || {}).forEach(([grpId, dateMap]) => {
+      const grp = appState.groups.find(x => x.id === grpId);
+      if (!grp || !dateMap) return;
+      Object.entries(dateMap).forEach(([dIso, attMap]) => {
+        if (!dIso || !/^\d{4}-\d{2}-\d{2}$/.test(dIso)) return;
+        const totalMembers = (grp.members || []).length;
+        const presentMembers = (grp.members || []).filter(m => !attMap || (attMap[m] || 'present') === 'present').length;
+        events.push({
+          date: dIso,
+          kind: 'group',
+          title: grp.name,
+          sub: `${grp.client || 'Profitroom'} · 1h · Obecnych: ${presentMembers}/${totalMembers}`,
+          isInvoice: true,
+          amount: Number(grp.ratePerHour || 170)
+        });
+      });
+    });
+  });
+
+  return events.sort((a, b) => b.date.localeCompare(a.date));
+};
+
+/* Override renderBillingView so billing card title uses clean Imię i nazwisko */
+const _origRenderBillingView = renderBillingView;
+renderBillingView = function() {
+  const savedNames = appState.students.map(s => [s.id, s.groupName]);
+  appState.students.forEach(s => { s.groupName = s.fullName; });
+  const out = _origRenderBillingView();
+  savedNames.forEach(([id, gName]) => {
+    const found = appState.students.find(x => x.id === id);
+    if (found) found.groupName = gName;
+  });
+  return out;
+};
+
+/* KONTRAHENCI - CENTRALNE ŹRÓDŁO DANYCH (IMIE I NAZWISKO, STAWKA, CZAS, INDYWIDUALNE/GRUPOWE, FAKTURA/EWIDENCJA, FIRMA) */
+function onConLessonKindChange() {
+  const k = document.getElementById('conLessonKind').value;
+  document.getElementById('conIndFields').style.display = k === 'individual' ? 'block' : 'none';
+  document.getElementById('conGrpFields').style.display = k === 'group' ? 'block' : 'none';
+}
+
+function openContractorModal(kind = 'individual', id = '', defaultBilling = 'invoice') {
+  document.getElementById('editContractorKind').value = kind;
+  document.getElementById('editContractorId').value = id;
+  document.getElementById('conLessonKind').value = kind;
+  document.getElementById('conBillingType').value = defaultBilling;
+  onConLessonKindChange();
+
+  if (id && kind === 'individual') {
+    const st = appState.students.find(x => x.id === id);
+    if (!st) return;
+    document.getElementById('contractorModalTitle').textContent = 'Edytuj kontrahenta (kursant)';
+    document.getElementById('btnDeleteContractor').style.display = 'inline-flex';
+    document.getElementById('conFullName').value = st.fullName || '';
+    document.getElementById('conIsPair').value = st.isPair ? '1' : '0';
+    document.getElementById('conFee').value = st.fee ?? 150;
+    document.getElementById('conDuration').value = st.duration ?? 60;
+    document.getElementById('conBillingType').value = st.billingType || 'invoice';
+  } else if (id && kind === 'group') {
+    const g = appState.groups.find(x => x.id === id);
+    if (!g) return;
+    document.getElementById('contractorModalTitle').textContent = 'Edytuj kontrahenta (grupa)';
+    document.getElementById('btnDeleteContractor').style.display = 'inline-flex';
+    document.getElementById('conGrpName').value = g.name || '';
+    document.getElementById('conGrpCompany').value = g.client || 'Profitroom';
+    document.getElementById('conGrpRate').value = g.ratePerHour ?? 170;
+    document.getElementById('conGrpMembers').value = (g.members || []).join('\n');
+    document.getElementById('conBillingType').value = g.billingType || 'invoice';
+  } else {
+    document.getElementById('contractorModalTitle').textContent = 'Nowy kontrahent';
+    document.getElementById('btnDeleteContractor').style.display = 'none';
+    document.getElementById('conFullName').value = '';
+    document.getElementById('conIsPair').value = '0';
+    document.getElementById('conFee').value = 150;
+    document.getElementById('conDuration').value = 60;
+    document.getElementById('conGrpName').value = '';
+    document.getElementById('conGrpCompany').value = 'Profitroom';
+    document.getElementById('conGrpRate').value = 170;
+    document.getElementById('conGrpMembers').value = '';
+  }
+  openModal('modalContractor');
+}
+
+function saveContractor() {
+  const kind = document.getElementById('conLessonKind').value;
+  const billingType = document.getElementById('conBillingType').value;
+  const editId = document.getElementById('editContractorId').value;
+  const origKind = document.getElementById('editContractorKind').value;
+
+  if (kind === 'individual') {
+    const fullName = document.getElementById('conFullName').value.trim();
+    if (!fullName) { showToast('Podaj imię i nazwisko kursanta'); return; }
+    const payload = {
+      groupName: fullName,
+      fullName,
+      fee: parseFloat(document.getElementById('conFee').value) || 0,
+      duration: parseInt(document.getElementById('conDuration').value, 10) || 60,
+      billingType,
+      isPair: document.getElementById('conIsPair').value === '1'
+    };
+    if (editId && origKind === 'individual') {
+      const st = appState.students.find(x => x.id === editId);
+      if (st) Object.assign(st, payload);
+      showToast('Zaktualizowano kontrahenta');
+    } else {
+      const newId = uid('st');
+      appState.students.push({ id: newId, ...payload });
+      ensureStudentSlots(newId);
+      showToast('Dodano kursanta');
+    }
+  } else {
+    const grpName = document.getElementById('conGrpName').value.trim();
+    if (!grpName) { showToast('Podaj nazwę grupy'); return; }
+    const members = document.getElementById('conGrpMembers').value
+      .split(/\r?\n/)
+      .map(s => s.trim())
+      .filter(Boolean);
+    const payload = {
+      name: grpName,
+      client: document.getElementById('conGrpCompany').value.trim() || 'Profitroom',
+      ratePerHour: parseFloat(document.getElementById('conGrpRate').value) || 170,
+      billingType,
+      members
+    };
+    if (editId && origKind === 'group') {
+      const g = appState.groups.find(x => x.id === editId);
+      if (g) Object.assign(g, payload);
+      showToast('Zaktualizowano grupę');
+    } else {
+      const newId = uid('grp');
+      appState.groups.push({ id: newId, ...payload });
+      appState.selectedGroupId = newId;
+      ensureGroupMonthData(newId);
+      showToast('Dodano grupę');
+    }
+  }
+  saveState();
+  closeModal('modalContractor');
+  renderAll();
+}
+
+function deleteCurrentContractor() {
+  const kind = document.getElementById('editContractorKind').value;
+  const id = document.getElementById('editContractorId').value;
+  if (!id) return;
+  if (kind === 'individual') {
+    appState.students = appState.students.filter(x => x.id !== id);
+    if (appState.selectedStudentId === id) appState.selectedStudentId = '';
+    showToast('Usunięto kursanta');
+  } else if (appState.groups.length > 1) {
+    appState.groups = appState.groups.filter(x => x.id !== id);
+    if (appState.selectedGroupId === id) appState.selectedGroupId = appState.groups[0].id;
+    showToast('Usunięto grupę');
+  }
+  saveState();
+  closeModal('modalContractor');
+  renderAll();
+}
+
+function renderContractorsView() {
+  const cf = appState.conFilter || 'all';
+  const indRows = appState.students.map(st => ({
+    id: st.id,
+    kind: 'individual',
+    name: st.fullName,
+    lessonLabel: st.isPair ? 'Indywidualne · Para / duet' : 'Indywidualne',
+    billingType: st.billingType || 'invoice',
+    metaText: `Stawka: ${fmtPLN(st.fee)} · Czas: ${st.duration}'`
+  }));
+  const grpRows = appState.groups.map(g => {
+    const gData = ensureGroupMonthData(g.id);
+    const hrs = Object.keys(gData).length;
+    const rate = Number(g.ratePerHour || 170);
+    return {
+      id: g.id,
+      kind: 'group',
+      name: g.name,
+      lessonLabel: `Grupowe · Firma: ${g.client || 'Profitroom'}`,
+      billingType: g.billingType || 'invoice',
+      metaText: `Stawka: ${fmtPLN(rate)} / 1h · Czas: 60' · Miesiąc: ${hrs}h = ${fmtPLN(hrs * rate)} · ${g.members.length} os.`
+    };
+  });
+
+  const allCon = [...indRows, ...grpRows];
+  const filtered = allCon.filter(x => {
+    if (cf === 'individual') return x.kind === 'individual';
+    if (cf === 'group') return x.kind === 'group';
+    if (cf === 'invoice') return x.billingType === 'invoice';
+    if (cf === 'cashless') return x.billingType !== 'invoice';
+    return true;
+  });
+
+  const cardsHtml = filtered.length ? filtered.map(c => `
+    <div class="con-card">
+      <div class="con-top">
+        <div>
+          <div class="con-name">${esc(c.name)}</div>
+          <div class="con-meta">
+            <span class="badge ${c.kind === 'group' ? 'b-pair' : 'b-inv'}">${esc(c.lessonLabel)}</span>
+            <span class="badge ${c.billingType === 'invoice' ? 'b-inv' : 'b-cash'}">${c.billingType === 'invoice' ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
+            <span class="num">${esc(c.metaText)}</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('${c.kind}', '${c.id}')">Edytuj</button>
+      </div>
+    </div>
+  `).join('') : '<div class="card empty-state">Brak kontrahentów w wybranym filtrze</div>';
+
+  return `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Kontrahenci</div>
+          <div class="card-sub">Zmiany tutaj automatycznie aktualizują Grafik, Historię i Rozliczenia</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('group', '', 'invoice')">+ Grupa</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openContractorModal('individual', '', 'invoice')">+ Kursant</button>
+        </div>
+      </div>
+      <div class="scroll-row">
+        <button type="button" class="chip ${cf==='all'?'active':''}" onclick="setConFilter('all')">Wszyscy (${allCon.length})</button>
+        <button type="button" class="chip ${cf==='individual'?'active':''}" onclick="setConFilter('individual')">Indywidualne (${indRows.length})</button>
+        <button type="button" class="chip ${cf==='group'?'active':''}" onclick="setConFilter('group')">Grupowe (${grpRows.length})</button>
+        <button type="button" class="chip ${cf==='invoice'?'active':''}" onclick="setConFilter('invoice')">Faktura</button>
+        <button type="button" class="chip ${cf==='cashless'?'active':''}" onclick="setConFilter('cashless')">Ewidencja bezrachunkowa</button>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:9px;">
+      ${cardsHtml}
+    </div>`;
+}
+
+/* Override renderScheduleView: wybór kursanta z listy, filtr Faktura / Ewidencja, obsługa Kontrahenci */
+renderScheduleView = function() {
+  const sub = appState.scheduleSubTab || 'individual';
+  if (sub === 'contractors') {
+    return `
+      <div class="seg-tabs" style="grid-template-columns:repeat(4,1fr);">
+        <button type="button" class="seg-btn" onclick="setScheduleSubTab('individual')">Indywidualni (${appState.students.length})</button>
+        <button type="button" class="seg-btn" onclick="setScheduleSubTab('groups')">Grupy (${appState.groups.length})</button>
+        <button type="button" class="seg-btn" onclick="setScheduleSubTab('history')">Historia</button>
+        <button type="button" class="seg-btn active" onclick="setScheduleSubTab('contractors')">Kontrahenci</button>
+      </div>
+      ${renderContractorsView()}`;
+  }
+
+  const invStudents = appState.students.filter(s => s.billingType === 'invoice');
+  const cashStudents = appState.students.filter(s => s.billingType !== 'invoice');
+  const indSumAll = appState.students.reduce((sum, s) => sum + calcStudentCountAndTotal(s).total, 0);
+  const indLessonsAll = appState.students.reduce((sum, s) => sum + calcStudentCountAndTotal(s).count, 0);
+
+  let bodyHtml = '';
+  if (sub === 'individual') {
+    const indF = appState.indFilter || 'all';
+    const selId = appState.selectedStudentId || '';
+
+    const baseFiltered = appState.students.filter(s => {
+      if (indF === 'invoice') return s.billingType === 'invoice';
+      if (indF === 'cashless') return s.billingType !== 'invoice';
+      return true;
+    });
+
+    const dropdownOpts = `<option value="">Wszyscy kursanci (${baseFiltered.length})</option>` +
+      baseFiltered.map(s => `<option value="${s.id}" ${s.id === selId ? 'selected' : ''}>${esc(s.fullName)}</option>`).join('');
+
+    const visibleList = selId
+      ? baseFiltered.filter(s => s.id === selId)
+      : baseFiltered;
+
+    const showInvSection = indF === 'all' || indF === 'invoice';
+    const showCashSection = indF === 'all' || indF === 'cashless';
+    const invList = visibleList.filter(s => s.billingType === 'invoice');
+    const cashList = visibleList.filter(s => s.billingType !== 'invoice');
+
+    bodyHtml = `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Zajęcia indywidualne · ${esc(monthLabelPL(appState.year, appState.month))}</div>
+            <div class="card-sub">Plus dodaje dzisiejszą datę, ołówek pozwala zmienić datę ręcznie</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openContractorModal('individual', '', 'invoice')">+ Nowy kursant</button>
+        </div>
+
+        <div class="row-2" style="margin-bottom:10px;">
+          <div class="field" style="margin:0;">
+            <label>Wybierz kursanta</label>
+            <select class="input" onchange="onSelectStudentDropdown(this.value)">
+              ${dropdownOpts}
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label>Rozliczenie</label>
+            <select class="input" onchange="setIndFilter(this.value)">
+              <option value="all" ${indF==='all'?'selected':''}>Wszystkie (Faktura + Ewidencja)</option>
+              <option value="invoice" ${indF==='invoice'?'selected':''}>Faktura (${invStudents.length})</option>
+              <option value="cashless" ${indF==='cashless'?'selected':''}>Ewidencja bezrachunkowa (${cashStudents.length})</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box"><small>Kursanci</small><strong class="num">${appState.students.length}</strong></div>
+          <div class="kpi-box"><small>Zaliczone zajęcia</small><strong class="num">${indLessonsAll}</strong></div>
+          <div class="kpi-box"><small>Faktura (ind.)</small><strong class="num text-ok">${fmtPLN(invStudents.reduce((a, b) => a + calcStudentCountAndTotal(b).total, 0))}</strong></div>
+          <div class="kpi-box"><small>Razem indywidualne</small><strong class="num">${fmtPLN(indSumAll)}</strong></div>
+        </div>
+      </div>
+
+      ${showInvSection ? `
+      <div class="section-banner">
+        <div class="section-banner-title">
+          <span>Na fakturę</span>
+          <span class="section-banner-count num">${invList.length}</span>
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('individual', '', 'invoice')">+ Dodaj na fakturę</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:9px;">
+        ${invList.length ? invList.map(renderStudentCard).join('') : '<div class="card empty-state">Brak kursantów na fakturę</div>'}
+      </div>` : ''}
+
+      ${showCashSection ? `
+      <div class="section-banner">
+        <div class="section-banner-title">
+          <span>Ewidencja bezrachunkowa</span>
+          <span class="section-banner-count num">${cashList.length}</span>
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('individual', '', 'cashless')">+ Dodaj do ewidencji</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:9px;">
+        ${cashList.length ? cashList.map(renderStudentCard).join('') : '<div class="card empty-state">Brak kursantów w ewidencji bezrachunkowej</div>'}
+      </div>` : ''}`;
+  } else if (sub === 'groups') {
+    const grp = appState.groups.find(g => g.id === appState.selectedGroupId) || appState.groups[0];
+    const gData = grp ? ensureGroupMonthData(grp.id) : {};
+    const gDates = Object.keys(gData).sort();
+    const activeDate = gDates.includes(appState.selectedGroupDate) ? appState.selectedGroupDate : (gDates[gDates.length - 1] || '');
+    const grpHours = gDates.length;
+    const grpSum = grp ? grpHours * Number(grp.ratePerHour || 170) : 0;
+
+    const groupOptsHtml = appState.groups.map(g =>
+      `<option value="${g.id}" ${grp && g.id === grp.id ? 'selected' : ''}>${esc(g.name)} · ${esc(g.client || 'Profitroom')} (${g.members.length} os.)</option>`
+    ).join('');
+
+    const datePillsHtml = gDates.map(dIso => {
+      const isAct = dIso === activeDate;
+      return `
+        <div class="grp-date-pill ${isAct ? 'active' : ''}">
+          <button type="button" class="grp-date-text num" onclick="selectGroupDate('${dIso}')">${fmtDateShort(dIso)}</button>
+          <button type="button" class="fee-edit-btn" onclick="openGroupDateEdit('${grp.id}', '${dIso}')" title="Zmień datę ręcznie">${PENCIL_SVG}</button>
+        </div>`;
+    }).join('');
+
+    const dayAttMap = (activeDate && gData[activeDate]) ? gData[activeDate] : {};
+    const membersHtml = grp && grp.members.length ? grp.members.map(mName => {
+      const code = dayAttMap[mName] || 'present';
+      const meta = ATT_LEGEND.find(x => x.code === code) || ATT_LEGEND[0];
+      const safeName = esc(mName).replace(/'/g, "\\'");
+      return `
+        <div class="member-row">
+          <div class="member-name">${esc(mName)}</div>
+          <button type="button" class="att-quick-btn ${meta.cls}" onclick="openAttPicker('${grp.id}', '${safeName}')" title="Kliknij, aby wybrać status z legendy">
+            <span>${meta.icon} ${esc(meta.label)}</span>
+            <span style="opacity:0.7;font-size:10px;">▾</span>
+          </button>
+          <button type="button" class="step-btn" onclick="removeGroupMember('${grp.id}', '${safeName}')" title="Usuń z grupy">&times;</button>
+        </div>`;
+    }).join('') : '<div class="empty-state">Brak członków w tej grupie</div>';
+
+    const legendHtml = ATT_LEGEND.map(item =>
+      `<div class="legend-pill"><span>${item.icon}</span><span>= ${esc(item.label)}</span></div>`
+    ).join('');
+
+    bodyHtml = `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Zajęcia grupowe · ${esc(monthLabelPL(appState.year, appState.month))}</div>
+            <div class="card-sub">Wybierz grupę z listy poniżej</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openContractorModal('group', '', 'invoice')">+ Nowa grupa</button>
+        </div>
+        <div class="grp-select-wrap">
+          <select class="grp-select-big" onchange="selectGroup(this.value)" aria-label="Wybierz grupę">
+            ${groupOptsHtml}
+          </select>
+        </div>
+      </div>
+
+      ${grp ? `
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">${esc(grp.name)}</div>
+            <div class="card-sub">Firma: <strong>${esc(grp.client || 'Profitroom')}</strong> · Stawka: <span class="fee-inline-wrap num">
+              ${inlineEditState.groupId === grp.id
+                ? `<input type="number" step="1" min="0" id="inlineGrpRate_${grp.id}" class="fee-inline-input num" value="${esc(grp.ratePerHour || 170)}" onkeydown="if(event.key==='Enter'){event.preventDefault();commitInlineGroupRate('${grp.id}',this.value);}else if(event.key==='Escape'){inlineEditState.groupId=null;renderAll();}" onblur="commitInlineGroupRate('${grp.id}',this.value)" />`
+                : `<strong>${fmtPLN(grp.ratePerHour || 170)}</strong><button type="button" class="fee-edit-btn" onclick="startInlineGroupRate('${grp.id}')" title="Zmień stawkę za 1h za grupę">${PENCIL_SVG}</button>`}
+              <span>/ 1h</span>
+            </span> · Zajęć w miesiącu: <strong class="num">${grpHours}</strong> × ${fmtPLN(grp.ratePerHour || 170)} = <strong class="num text-ok">${fmtPLN(grpSum)}</strong></div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-soft btn-sm" onclick="openAddMemberModal('${grp.id}')">+ Członek</button>
+            <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('group', '${grp.id}')">Edytuj grupę</button>
+          </div>
+        </div>
+
+        <div class="grp-dates-bar" style="margin-bottom:12px;">
+          <span class="card-sub" style="font-weight:800;">Terminy:</span>
+          ${datePillsHtml}
+          <button type="button" class="step-btn" onclick="addGroupSessionDate('${grp.id}')" title="Dodaj dzisiejszy termin">+</button>
+          ${activeDate && gDates.length > 1 ? `<button type="button" class="step-btn" onclick="removeGroupSessionDate('${grp.id}', '${activeDate}')" title="Usuń wybrany termin">-</button>` : ''}
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          ${membersHtml}
+        </div>
+      </div>` : ''}
+
+      <div class="card">
+        <div class="card-title" style="margin-bottom:10px;">Legenda obecności</div>
+        <div class="legend-grid">${legendHtml}</div>
+      </div>`;
+  } else {
+    bodyHtml = renderHistoryView();
+  }
+
+  return `
+    <div class="seg-tabs" style="grid-template-columns:repeat(4,1fr);">
+      <button type="button" class="seg-btn ${sub === 'individual' ? 'active' : ''}" onclick="setScheduleSubTab('individual')">Indywidualni (${appState.students.length})</button>
+      <button type="button" class="seg-btn ${sub === 'groups' ? 'active' : ''}" onclick="setScheduleSubTab('groups')">Grupy (${appState.groups.length})</button>
+      <button type="button" class="seg-btn ${sub === 'history' ? 'active' : ''}" onclick="setScheduleSubTab('history')">Historia</button>
+      <button type="button" class="seg-btn ${sub === 'contractors' ? 'active' : ''}" onclick="setScheduleSubTab('contractors')">Kontrahenci</button>
+    </div>
+    ${bodyHtml}`;
+};
+
+const _origRenderAll = renderAll;
+renderAll = function() {
+  _origRenderAll();
+  if (appState.activeTab === 'schedule') {
+    const subEl = document.getElementById('topbarSub');
+    const subNames = { individual: 'Indywidualni', groups: 'Grupy', history: 'Historia', contractors: 'Kontrahenci' };
+    if (subEl) subEl.textContent = `Grafik · ${subNames[appState.scheduleSubTab] || 'Indywidualni'} · ${monthLabelPL(appState.year, appState.month)}`;
+  }
+};
 
 function renderAll() {
   document.documentElement.setAttribute('data-theme', appState.theme);
