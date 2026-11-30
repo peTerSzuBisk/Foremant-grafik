@@ -525,6 +525,86 @@
     font-weight: 900;
   }
 
+  .con-card.inactive {
+    opacity: 0.54;
+    filter: grayscale(0.5);
+  }
+  .con-company-block {
+    background: var(--glass-input);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: var(--shadow);
+  }
+  .con-company-block.inactive {
+    opacity: 0.54;
+    filter: grayscale(0.5);
+  }
+  .con-subgroups-wrap {
+    margin-top: 4px;
+    padding-left: 10px;
+    border-left: 2.5px solid var(--accent-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .con-subgroup-card {
+    background: var(--glass);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .con-subgroup-card.inactive {
+    opacity: 0.52;
+    filter: grayscale(0.55);
+  }
+  .con-inline-edit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .con-mini-inp {
+    width: 66px;
+    padding: 3px 6px;
+    border-radius: 7px;
+    border: 1.5px solid var(--accent);
+    background: var(--glass-strong);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 800;
+    text-align: center;
+    outline: none;
+  }
+  .active-toggle-btn {
+    border: 1px solid var(--border);
+    background: var(--ok-soft);
+    color: var(--ok);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.14s;
+  }
+  .active-toggle-btn.is-inactive {
+    background: var(--glass);
+    color: var(--muted);
+    border-color: var(--border);
+  }
+
   /* ROZLICZENIA v6 */
   .bill-card {
     background: var(--glass-input); border: 1px solid var(--border);
@@ -1051,6 +1131,13 @@
       </div>
     </div>
 
+    <div class="field" style="margin-top:4px;">
+      <label>Status kontrahenta</label>
+      <select class="input" id="conIsActive">
+        <option value="1">Aktywny (uwzględniany w Grafiku, Historii i Rozliczeniach)</option>
+        <option value="0">Nieaktywny (na końcu listy, pomijany w pozostałych zakładkach)</option>
+      </select>
+    </div>
     <div class="modal-actions">
       <button type="button" class="btn btn-danger" id="btnDeleteContractor" style="display:none;" onclick="deleteCurrentContractor()">Usuń</button>
       <button type="button" class="btn btn-soft" onclick="closeModal('modalContractor')">Anuluj</button>
@@ -4116,6 +4203,57 @@ renderAll = function() {
 if (!appState.conSearch) appState.conSearch = '';
 if (!appState.conPickedId) appState.conPickedId = '';
 if (!appState.histPersonFilter) appState.histPersonFilter = '';
+if (!appState.groupCompanies) appState.groupCompanies = {};
+
+let _conInlineEdit = null; // { scope: 'company'|'group', targetId: string, field: 'rate'|'duration' }
+
+function ensureGroupCompaniesState() {
+  if (!appState.groupCompanies || typeof appState.groupCompanies !== 'object') {
+    appState.groupCompanies = {};
+  }
+  (appState.groups || []).forEach(g => {
+    if (typeof g.active !== 'boolean') g.active = true;
+    if (!g.durationMin) g.durationMin = 60;
+    if (!g.ratePerHour && g.ratePerHour !== 0) g.ratePerHour = 170;
+    const comp = (g.client || 'Profitroom').trim() || 'Profitroom';
+    if (!appState.groupCompanies[comp]) {
+      appState.groupCompanies[comp] = {
+        name: comp,
+        ratePerHour: Number(g.ratePerHour || 170),
+        durationMin: Number(g.durationMin || 60),
+        active: true
+      };
+    } else if (typeof appState.groupCompanies[comp].active !== 'boolean') {
+      appState.groupCompanies[comp].active = true;
+    }
+  });
+  (appState.students || []).forEach(s => {
+    if (typeof s.active !== 'boolean') s.active = true;
+  });
+}
+
+ensureGroupCompaniesState();
+
+function isStudentActive(st) {
+  return st && st.active !== false;
+}
+
+function isGroupActive(grp) {
+  if (!grp) return false;
+  if (grp.active === false) return false;
+  const compName = (grp.client || 'Profitroom').trim() || 'Profitroom';
+  const compMeta = appState.groupCompanies && appState.groupCompanies[compName];
+  if (compMeta && compMeta.active === false) return false;
+  return true;
+}
+
+function getActiveStudents() {
+  return (appState.students || []).filter(isStudentActive);
+}
+
+function getActiveGroups() {
+  return (appState.groups || []).filter(isGroupActive);
+}
 
 function onHistPersonChange(val) {
   appState.histPersonFilter = val || '';
@@ -4127,20 +4265,14 @@ function stripDiacritics(str) {
   return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
-function getSurnameSortKey(item) {
-  const parts = String(item.name || '').trim().split(/\s+/).filter(Boolean);
+function getSurnameSortKey(nameStr) {
+  const parts = String(nameStr || '').trim().split(/\s+/).filter(Boolean);
   if (parts.length >= 2) {
     const surname = parts[parts.length - 1];
     const given = parts.slice(0, -1).join(' ');
     return `${stripDiacritics(surname)} ${stripDiacritics(given)}`;
   }
-  return stripDiacritics(item.name || '');
-}
-
-function getCompanySortKey(item) {
-  const comp = String(item.company || '').trim();
-  const gName = String(item.name || '').trim();
-  return stripDiacritics(comp ? `${comp} ${gName}` : gName);
+  return stripDiacritics(nameStr || '');
 }
 
 function highlightMatchText(text, query) {
@@ -4159,60 +4291,205 @@ function highlightMatchText(text, query) {
   return `${esc(before)}<span class="con-hl">${esc(match)}</span>${esc(after)}`;
 }
 
-function matchesContractorQuery(item, query) {
-  const q = String(query || '').trim();
-  if (!q) return true;
-  const nQ = stripDiacritics(q);
-  const parts = String(item.name || '').trim().split(/\s+/).filter(Boolean);
-  const surname = parts.length >= 2 ? parts[parts.length - 1] : '';
-  const given = parts.length >= 2 ? parts.slice(0, -1).join(' ') : (parts[0] || '');
-  const hay = [item.name, surname, given, item.company].filter(Boolean).map(stripDiacritics).join(' | ');
-  return hay.includes(nQ);
+/* Inline editing for Company (rate/duration -> updates all subgroups) and Group (rate/duration -> updates only that group) */
+function startConInlineEdit(scope, targetId, field) {
+  _conInlineEdit = { scope, targetId, field };
+  renderAll();
+  setTimeout(() => {
+    const inp = document.getElementById('conInlineInp');
+    if (inp) { inp.focus(); inp.select(); }
+  }, 20);
 }
 
-function getOrderedContractorsForFilter(cf) {
-  const indRows = appState.students.map(st => ({
-    id: st.id,
-    kind: 'individual',
-    name: st.fullName,
-    company: '',
-    rateLabel: fmtPLN(st.fee),
-    timeLabel: `${st.duration}'`,
-    lessonBadge: st.isPair ? 'Indywidualne · Para' : 'Indywidualne',
-    billingType: st.billingType || 'invoice',
-    extraInfo: st.isPair ? 'Duet' : ''
-  })).sort((a, b) => getSurnameSortKey(a).localeCompare(getSurnameSortKey(b), 'pl', { sensitivity: 'base' }));
+function commitConInlineEdit(rawVal) {
+  if (!_conInlineEdit) return;
+  const { scope, targetId, field } = _conInlineEdit;
+  _conInlineEdit = null;
+  const parsed = parseFloat(String(rawVal ?? '').replace(',', '.'));
+  if (!isNaN(parsed) && parsed >= 0) {
+    ensureGroupCompaniesState();
+    if (scope === 'company') {
+      const compMeta = appState.groupCompanies[targetId] || { name: targetId, ratePerHour: 170, durationMin: 60, active: true };
+      if (field === 'rate') {
+        compMeta.ratePerHour = parsed;
+        (appState.groups || []).forEach(g => {
+          const gComp = (g.client || 'Profitroom').trim() || 'Profitroom';
+          if (gComp === targetId) g.ratePerHour = parsed;
+        });
+        showToast(`Zmieniono stawkę dla ${targetId} i wszystkich grup na ${fmtPLN(parsed)}`);
+      } else if (field === 'duration') {
+        const mins = Math.max(5, Math.round(parsed));
+        compMeta.durationMin = mins;
+        (appState.groups || []).forEach(g => {
+          const gComp = (g.client || 'Profitroom').trim() || 'Profitroom';
+          if (gComp === targetId) g.durationMin = mins;
+        });
+        showToast(`Zmieniono czas dla ${targetId} i wszystkich grup na ${mins}'`);
+      }
+      appState.groupCompanies[targetId] = compMeta;
+    } else if (scope === 'group') {
+      const grp = (appState.groups || []).find(g => g.id === targetId);
+      if (grp) {
+        if (field === 'rate') {
+          grp.ratePerHour = parsed;
+          showToast(`Zmieniono stawkę grupy na ${fmtPLN(parsed)}`);
+        } else if (field === 'duration') {
+          const mins = Math.max(5, Math.round(parsed));
+          grp.durationMin = mins;
+          showToast(`Zmieniono czas grupy na ${mins}'`);
+        }
+      }
+    }
+    saveState();
+  }
+  renderAll();
+}
 
-  const grpRows = appState.groups.map(g => {
-    const gData = ensureGroupMonthData(g.id);
-    const hrs = Object.keys(gData).length;
-    const rate = Number(g.ratePerHour || 170);
-    return {
-      id: g.id,
-      kind: 'group',
-      name: g.name,
-      company: g.client || 'Profitroom',
-      rateLabel: fmtPLN(rate),
-      timeLabel: "60'",
-      lessonBadge: 'Grupowe',
-      billingType: g.billingType || 'invoice',
-      extraInfo: `Firma: ${g.client || 'Profitroom'} · ${hrs}h = ${fmtPLN(hrs * rate)}`
-    };
-  }).sort((a, b) => getCompanySortKey(a).localeCompare(getCompanySortKey(b), 'pl', { sensitivity: 'base' }));
+function toggleContractorActive(kind, id) {
+  ensureGroupCompaniesState();
+  if (kind === 'student') {
+    const st = (appState.students || []).find(s => s.id === id);
+    if (!st) return;
+    st.active = !isStudentActive(st);
+    saveState();
+    renderAll();
+    showToast(st.active ? `Aktywowano: ${st.fullName}` : `Oznaczono jako nieaktywny: ${st.fullName}`);
+  } else if (kind === 'company') {
+    const compMeta = appState.groupCompanies[id] || { name: id, ratePerHour: 170, durationMin: 60, active: true };
+    const nextActive = !(compMeta.active !== false);
+    compMeta.active = nextActive;
+    (appState.groups || []).forEach(g => {
+      const gComp = (g.client || 'Profitroom').trim() || 'Profitroom';
+      if (gComp === id) g.active = nextActive;
+    });
+    saveState();
+    renderAll();
+    showToast(nextActive ? `Aktywowano firmę: ${id}` : `Oznaczono firmę jako nieaktywną: ${id}`);
+  } else if (kind === 'group') {
+    const grp = (appState.groups || []).find(g => g.id === id);
+    if (!grp) return;
+    const nextActive = !(grp.active !== false);
+    grp.active = nextActive;
+    saveState();
+    renderAll();
+    showToast(nextActive ? `Aktywowano grupę: ${grp.name}` : `Oznaczono grupę jako nieaktywną: ${grp.name}`);
+  }
+}
 
-  const orderedCon = cf === 'group'
-    ? grpRows
-    : (cf === 'individual'
-      ? indRows
-      : [...indRows, ...grpRows]);
+/* Override openContractorModal & saveContractor to include active status & company sync */
+const _prevOpenContractorModal = openContractorModal;
+openContractorModal = function(kind = 'individual', id = '', defaultBilling = 'invoice') {
+  _prevOpenContractorModal(kind, id, defaultBilling);
+  const actSel = document.getElementById('conIsActive');
+  if (!actSel) return;
+  if (id && kind === 'individual') {
+    const st = (appState.students || []).find(x => x.id === id);
+    actSel.value = isStudentActive(st) ? '1' : '0';
+  } else if (id && kind === 'group') {
+    const g = (appState.groups || []).find(x => x.id === id);
+    actSel.value = (g && g.active !== false) ? '1' : '0';
+  } else {
+    actSel.value = '1';
+  }
+};
 
-  const typeFiltered = orderedCon.filter(x => {
-    if (cf === 'invoice') return x.billingType === 'invoice';
-    if (cf === 'cashless') return x.billingType !== 'invoice';
-    return true;
-  });
+const _prevSaveContractor = saveContractor;
+saveContractor = function() {
+  const isAct = (document.getElementById('conIsActive')?.value ?? '1') === '1';
+  const kind = document.getElementById('conLessonKind').value;
+  const editId = document.getElementById('editContractorId').value;
+  const origKind = document.getElementById('editContractorKind').value;
+  const compName = (document.getElementById('conGrpCompany')?.value || 'Profitroom').trim() || 'Profitroom';
+  const grpRate = parseFloat(document.getElementById('conGrpRate')?.value) || 170;
 
-  return { indRows, grpRows, typeFiltered };
+  _prevSaveContractor();
+
+  if (kind === 'individual') {
+    const target = editId ? (appState.students || []).find(s => s.id === editId) : (appState.students || [])[(appState.students || []).length - 1];
+    if (target) target.active = isAct;
+  } else {
+    ensureGroupCompaniesState();
+    if (!appState.groupCompanies[compName]) {
+      appState.groupCompanies[compName] = { name: compName, ratePerHour: grpRate, durationMin: 60, active: true };
+    }
+    const gTarget = (editId && origKind === 'group')
+      ? (appState.groups || []).find(g => g.id === editId)
+      : (appState.groups || [])[(appState.groups || []).length - 1];
+    if (gTarget) {
+      gTarget.active = isAct;
+      if (!gTarget.durationMin) gTarget.durationMin = 60;
+    }
+  }
+  saveState();
+  renderAll();
+};
+
+/* Exclude inactive contractors from Schedule, History, and Billing */
+const _prevRenderScheduleViewV16 = renderScheduleView;
+renderScheduleView = function() {
+  ensureGroupCompaniesState();
+  const savedStudents = appState.students;
+  const savedGroups = appState.groups;
+  appState.students = getActiveStudents();
+  appState.groups = getActiveGroups();
+  try {
+    return _prevRenderScheduleViewV16();
+  } finally {
+    appState.students = savedStudents;
+    appState.groups = savedGroups;
+  }
+};
+
+const _prevCollectLessonEventsV16 = collectAllLessonEvents;
+collectAllLessonEvents = function() {
+  ensureGroupCompaniesState();
+  const savedStudents = appState.students;
+  const savedGroups = appState.groups;
+  appState.students = getActiveStudents();
+  appState.groups = getActiveGroups();
+  try {
+    return _prevCollectLessonEventsV16();
+  } finally {
+    appState.students = savedStudents;
+    appState.groups = savedGroups;
+  }
+};
+
+const _prevRenderBillingViewV16 = renderBillingView;
+renderBillingView = function() {
+  ensureGroupCompaniesState();
+  const savedStudents = appState.students;
+  const savedGroups = appState.groups;
+  appState.students = getActiveStudents();
+  appState.groups = getActiveGroups();
+  try {
+    return _prevRenderBillingViewV16();
+  } finally {
+    appState.students = savedStudents;
+    appState.groups = savedGroups;
+  }
+};
+
+/* Kontrahenci view:
+   - Indywidualni sorted alphabetically by surname
+   - Grupowe grouped by company (e.g. Profitroom) with groups as subgroups; changing rate/time on company updates all its groups, while pencil on a group allows per-group override
+   - Inactive contractors (person or company/group) go to the end of the list and appear greyed out */
+function renderInlineRateOrTime(scope, targetId, field, displayVal, editNumVal) {
+  const isEditing = _conInlineEdit && _conInlineEdit.scope === scope && _conInlineEdit.targetId === targetId && _conInlineEdit.field === field;
+  if (isEditing) {
+    return `<span class="con-inline-edit num">
+      <input type="number" step="${field === 'rate' ? '1' : '5'}" min="0" id="conInlineInp" class="con-mini-inp num" value="${esc(editNumVal)}"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();commitConInlineEdit(this.value);}else if(event.key==='Escape'){_conInlineEdit=null;renderAll();}"
+        onblur="commitConInlineEdit(this.value)" />
+    </span>`;
+  }
+  const titleTxt = field === 'rate'
+    ? (scope === 'company' ? 'Zmień stawkę firmy (zaktualizuje wszystkie grupy)' : 'Zmień stawkę tej grupy')
+    : (scope === 'company' ? 'Zmień czas firmy (zaktualizuje wszystkie grupy)' : 'Zmień czas tej grupy');
+  return `<span class="con-inline-edit num">
+    <span>${esc(displayVal)}</span>
+    <button type="button" class="fee-edit-btn" onclick="startConInlineEdit('${scope}', '${esc(targetId).replace(/'/g, "\\'")}', '${field}')" title="${titleTxt}">${PENCIL_SVG}</button>
+  </span>`;
 }
 
 function updateContractorsSearchDomOnly() {
@@ -4222,56 +4499,9 @@ function updateContractorsSearchDomOnly() {
     renderAll();
     return;
   }
-
-  const cf = appState.conFilter || 'all';
-  const q = appState.conSearch || '';
-  const pickedId = appState.conPickedId || '';
-  const { typeFiltered } = getOrderedContractorsForFilter(cf);
-
-  const matched = q.trim()
-    ? typeFiltered.filter(x => matchesContractorQuery(x, q))
-    : typeFiltered;
-
-  const finalList = pickedId
-    ? matched.filter(x => x.id === pickedId)
-    : matched;
-
-  pickWrap.innerHTML = (q.trim() && matched.length)
-    ? `<div class="con-pick-strip">
-        <span class="card-sub" style="font-weight:800;">Dopasowani (${matched.length}):</span>
-        ${matched.slice(0, 8).map(m => `
-          <button type="button" class="con-pick-pill ${pickedId === m.id ? 'selected' : ''}" onclick="pickSearchedContractor('${m.id}')">
-            ${esc(m.name)}${m.company ? ` · ${esc(m.company)}` : ''}
-          </button>
-        `).join('')}
-        ${pickedId ? `<button type="button" class="btn btn-soft btn-sm" onclick="pickSearchedContractor('${pickedId}')">Pokaż wszystkie dopasowania</button>` : ''}
-      </div>`
-    : '';
-
-  cardsWrap.innerHTML = finalList.length ? finalList.map(c => {
-    const isHl = !!(q.trim() || pickedId === c.id);
-    return `
-    <div class="con-card ${isHl ? 'matched' : ''}" id="conCard_${c.id}">
-      <div class="con-grid-head">
-        <span>Imię i nazwisko / Firma</span>
-        <span style="text-align:center;">Stawka</span>
-        <span style="text-align:center;">Czas</span>
-      </div>
-      <div class="con-grid-row">
-        <div class="con-col-name">${highlightMatchText(c.name, q)}</div>
-        <div class="con-col-rate num">${esc(c.rateLabel)}</div>
-        <div class="con-col-time num">${esc(c.timeLabel)}</div>
-      </div>
-      <div class="con-badges-row">
-        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-          <span class="badge ${c.kind === 'group' ? 'b-pair' : 'b-inv'}">${esc(c.lessonBadge)}</span>
-          <span class="badge ${c.billingType === 'invoice' ? 'b-inv' : 'b-cash'}">${c.billingType === 'invoice' ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
-          ${c.extraInfo ? `<span class="card-sub num">${highlightMatchText(c.extraInfo, q)}</span>` : ''}
-        </div>
-        <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('${c.kind}', '${c.id}')">Edytuj</button>
-      </div>
-    </div>`;
-  }).join('') : '<div class="card empty-state">Brak kontrahentów spełniających kryteria</div>';
+  const built = buildContractorsSectionsHtml();
+  pickWrap.innerHTML = built.quickPickHtml;
+  cardsWrap.innerHTML = built.cardsHtml;
 }
 
 function onConSearchInput(val) {
@@ -4293,251 +4523,220 @@ function pickSearchedContractor(id) {
   }, 40);
 }
 
-/* Historia: wybór osoby lub grupy + data po prawej dla dnia/tygodnia/miesiąca */
-collectAllLessonEvents = function() {
-  const events = [];
-  Object.entries(appState.slotsByMonth || {}).forEach(([ym, stMap]) => {
-    Object.entries(stMap || {}).forEach(([stId, slots]) => {
-      const st = appState.students.find(x => x.id === stId);
-      if (!st || !Array.isArray(slots)) return;
-      slots.forEach(slot => {
-        if (slot.status !== 'present' && slot.status !== 'late') return;
-        const iso = slotToISO(slot, ym);
-        if (!iso) return;
-        events.push({
-          date: iso,
-          kind: 'individual',
-          personKey: 'st:' + st.fullName,
-          personLabel: st.fullName,
-          title: st.fullName,
-          sub: `${slot.status === 'late' ? 'Late cancellation' : 'Present'} · ${st.duration}' · ${st.isPair ? 'Para / duet' : 'Indywidualne'}`,
-          isInvoice: st.billingType === 'invoice',
-          amount: Number(st.fee || 0)
-        });
-      });
-    });
-  });
-
-  Object.entries(appState.groupAttendanceByMonth || {}).forEach(([ym, gMap]) => {
-    Object.entries(gMap || {}).forEach(([grpId, dateMap]) => {
-      const grp = appState.groups.find(x => x.id === grpId);
-      if (!grp || !dateMap) return;
-      Object.entries(dateMap).forEach(([dIso, attMap]) => {
-        if (!dIso || !/^\d{4}-\d{2}-\d{2}$/.test(dIso)) return;
-        const totalMembers = (grp.members || []).length;
-        const presentMembers = (grp.members || []).filter(m => !attMap || (attMap[m] || 'present') === 'present').length;
-        events.push({
-          date: dIso,
-          kind: 'group',
-          personKey: 'grp:' + grp.id,
-          personLabel: `${grp.name} · ${grp.client || 'Profitroom'}`,
-          title: grp.name,
-          sub: `${grp.client || 'Profitroom'} · 1h · Obecnych: ${presentMembers}/${totalMembers}`,
-          isInvoice: true,
-          amount: Number(grp.ratePerHour || 170)
-        });
-      });
-    });
-  });
-
-  return events.sort((a, b) => b.date.localeCompare(a.date));
-};
-
-renderHistoryView = function() {
-  const mode = appState.histMode || 'week';
-  const hType = appState.histType || 'all';
-  const pFilter = appState.histPersonFilter || '';
-  const { from, to, label } = getHistBounds();
-
-  const personOptionsMap = new Map();
-  (appState.students || []).forEach(st => {
-    if (hType === 'group') return;
-    personOptionsMap.set('st:' + st.fullName, st.fullName);
-  });
-  (appState.groups || []).forEach(grp => {
-    if (hType === 'individual') return;
-    personOptionsMap.set('grp:' + grp.id, `${grp.name} · ${grp.client || 'Profitroom'}`);
-  });
-  const personOptsHtml = `<option value="">Wszyscy kursanci i grupy</option>` +
-    Array.from(personOptionsMap.entries()).map(([k, lbl]) =>
-      `<option value="${esc(k)}" ${pFilter === k ? 'selected' : ''}>${esc(lbl)}</option>`
-    ).join('');
-
-  const allEvents = collectAllLessonEvents().filter(ev => {
-    if (ev.date < from || ev.date > to) return false;
-    if (hType === 'individual' && ev.kind !== 'individual') return false;
-    if (hType === 'group' && ev.kind !== 'group') return false;
-    if (pFilter && ev.personKey !== pFilter) return false;
-    return true;
-  });
-
-  const sumTotal = allEvents.reduce((s, e) => s + e.amount, 0);
-  const indEvs = allEvents.filter(e => e.kind === 'individual');
-  const grpEvs = allEvents.filter(e => e.kind === 'group');
-  const sumInd = indEvs.reduce((s, e) => s + e.amount, 0);
-  const sumGrp = grpEvs.reduce((s, e) => s + e.amount, 0);
-  const sumInv = allEvents.filter(e => e.isInvoice).reduce((s, e) => s + e.amount, 0);
-  const sumCash = allEvents.filter(e => !e.isInvoice).reduce((s, e) => s + e.amount, 0);
-
-  const byDay = {};
-  allEvents.forEach(ev => {
-    if (!byDay[ev.date]) byDay[ev.date] = [];
-    byDay[ev.date].push(ev);
-  });
-  const dayKeys = Object.keys(byDay).sort((a, b) => b.localeCompare(a));
-
-  const dayCardsHtml = dayKeys.length ? dayKeys.map(dIso => {
-    const items = byDay[dIso];
-    const daySum = items.reduce((s, e) => s + e.amount, 0);
-    return `
-      <div class="hist-day-card">
-        <div class="hist-day-head">
-          <div>
-            <div style="font-size:14.5px;font-weight:900;">${esc(weekdayPL(dIso))}, ${fmtDateFull(dIso)}</div>
-            <div class="card-sub">${items.length} zajęć w tym dniu</div>
-          </div>
-          <strong class="num text-ok" style="font-size:16px;">+${fmtPLN(daySum)}</strong>
-        </div>
-        ${items.map(it => `
-          <div class="hist-item-row">
-            <div style="min-width:0;">
-              <div style="font-size:13.5px;font-weight:800;">${esc(it.title)}</div>
-              <div class="ind-sub" style="margin-top:2px;">
-                <span class="badge ${it.kind === 'group' ? 'b-pair' : (it.isInvoice ? 'b-inv' : 'b-cash')}">${it.kind === 'group' ? 'Grupa' : (it.isInvoice ? 'Faktura' : 'Ewidencja')}</span>
-                <span>${esc(it.sub)}</span>
-              </div>
-            </div>
-            <strong class="num" style="font-size:14px;flex-shrink:0;">${fmtPLN(it.amount)}</strong>
-          </div>
-        `).join('')}
-      </div>`;
-  }).join('') : `<div class="card empty-state">Brak zaliczonych zajęć dla wybranego filtra w okresie: ${esc(label)}</div>`;
-
-  const pickerVal = mode === 'week'
-    ? (appState.histWeekAnchor || appState.histAnchor || todayISO(0))
-    : (mode === 'month'
-      ? (appState.histMonthAnchor || appState.histAnchor || todayISO(0))
-      : (appState.histAnchor || todayISO(0)));
-
-  const rangeControlsHtml = mode === 'custom'
-    ? `<div class="row-2" style="margin-top:10px;">
-        <div class="field" style="margin:0;"><label>Od daty</label><input type="date" id="histFromInp" class="input" value="${esc(appState.histCustomFrom || '')}" onchange="onHistCustomChange()" /></div>
-        <div class="field" style="margin:0;"><label>Do daty</label><input type="date" id="histToInp" class="input" value="${esc(appState.histCustomTo || '')}" onchange="onHistCustomChange()" /></div>
-      </div>`
-    : `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;">
-        <div class="month-nav">
-          <button type="button" onclick="shiftHistPeriod(-1)">&lt;</button>
-          <span class="num">${esc(label)}</span>
-          <button type="button" onclick="shiftHistPeriod(1)">&gt;</button>
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <input type="date" class="input" style="padding:6px 10px;width:auto;font-size:12.5px;" value="${esc(pickerVal)}" onchange="onHistPeriodPick('${mode}', this.value)" title="Wybierz datę dla okresu" />
-          <button type="button" class="btn btn-soft btn-sm" onclick="setHistAnchorToday()">Dzisiaj</button>
-        </div>
-      </div>`;
-
-  return `
-    <div class="card">
-      <div class="card-head">
-        <div>
-          <div class="card-title">Historia grafiku i zarobki</div>
-          <div class="card-sub">Podgląd zajęć i przychodu za wybrany dzień, tydzień, miesiąc lub dowolny okres</div>
-        </div>
-      </div>
-      <div class="scroll-row">
-        <button type="button" class="chip ${mode==='day'?'active':''}" onclick="setHistMode('day')">Dzień</button>
-        <button type="button" class="chip ${mode==='week'?'active':''}" onclick="setHistMode('week')">Tydzień</button>
-        <button type="button" class="chip ${mode==='month'?'active':''}" onclick="setHistMode('month')">Miesiąc</button>
-        <button type="button" class="chip ${mode==='custom'?'active':''}" onclick="setHistMode('custom')">Własny okres</button>
-      </div>
-      ${rangeControlsHtml}
-      <div class="row-2" style="margin-top:10px;">
-        <div class="field" style="margin:0;">
-          <label>Rodzaj zajęć</label>
-          <select class="input" onchange="setHistType(this.value)">
-            <option value="all" ${hType==='all'?'selected':''}>Wszystkie</option>
-            <option value="individual" ${hType==='individual'?'selected':''}>Indywidualne</option>
-            <option value="group" ${hType==='group'?'selected':''}>Grupowe</option>
-          </select>
-        </div>
-        <div class="field" style="margin:0;">
-          <label>Wybierz osobę lub grupę</label>
-          <select class="input" onchange="onHistPersonChange(this.value)">
-            ${personOptsHtml}
-          </select>
-        </div>
-      </div>
-      <div class="kpi-grid" style="margin-top:12px;">
-        <div class="kpi-box"><small>Zarobek w okresie</small><strong class="num text-ok">${fmtPLN(sumTotal)}</strong></div>
-        <div class="kpi-box"><small>Indywidualne (${indEvs.length})</small><strong class="num">${fmtPLN(sumInd)}</strong></div>
-        <div class="kpi-box"><small>Grupowe (${grpEvs.length}h)</small><strong class="num">${fmtPLN(sumGrp)}</strong></div>
-        <div class="kpi-box"><small>Faktura / Ewidencja</small><strong class="num" style="font-size:13.5px;">${fmtPLN(sumInv)} / ${fmtPLN(sumCash)}</strong></div>
-      </div>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:10px;">
-      ${dayCardsHtml}
-    </div>`;
-};
-
-renderContractorsView = function() {
+function buildContractorsSectionsHtml() {
+  ensureGroupCompaniesState();
   const cf = appState.conFilter || 'all';
   const q = appState.conSearch || '';
   const pickedId = appState.conPickedId || '';
-  const { indRows, grpRows, typeFiltered } = getOrderedContractorsForFilter(cf);
+  const qNorm = stripDiacritics(q.trim());
 
-  const matched = q.trim()
-    ? typeFiltered.filter(x => matchesContractorQuery(x, q))
-    : typeFiltered;
+  const indEntries = (appState.students || []).map(st => {
+    const active = isStudentActive(st);
+    return {
+      id: st.id,
+      kind: 'individual',
+      active,
+      name: st.fullName,
+      rateDisplay: fmtPLN(st.fee),
+      timeDisplay: `${st.duration}'`,
+      billingType: st.billingType || 'invoice',
+      isPair: !!st.isPair,
+      sortKey: getSurnameSortKey(st.fullName),
+      searchHay: stripDiacritics([st.fullName, getSurnameSortKey(st.fullName)].join(' '))
+    };
+  }).sort((a, b) => a.sortKey.localeCompare(b.sortKey, 'pl', { sensitivity: 'base' }));
 
-  const finalList = pickedId
-    ? matched.filter(x => x.id === pickedId)
-    : matched;
+  // Group into companies (e.g. Profitroom) with subgroups
+  const compMap = new Map();
+  (appState.groups || []).forEach(g => {
+    const compName = (g.client || 'Profitroom').trim() || 'Profitroom';
+    if (!compMap.has(compName)) {
+      const cMeta = appState.groupCompanies[compName] || { name: compName, ratePerHour: 170, durationMin: 60, active: true };
+      compMap.set(compName, {
+        id: 'comp_' + compName.replace(/[^a-zA-Z0-9_-]/g, '_'),
+        compName,
+        ratePerHour: Number(cMeta.ratePerHour ?? g.ratePerHour ?? 170),
+        durationMin: Number(cMeta.durationMin ?? g.durationMin ?? 60),
+        companyActive: cMeta.active !== false,
+        billingType: g.billingType || 'invoice',
+        groups: []
+      });
+    }
+    const cObj = compMap.get(compName);
+    const gActive = cObj.companyActive && (g.active !== false);
+    cObj.groups.push({
+      id: g.id,
+      name: g.name,
+      ratePerHour: Number(g.ratePerHour ?? cObj.ratePerHour ?? 170),
+      durationMin: Number(g.durationMin ?? cObj.durationMin ?? 60),
+      active: gActive,
+      rawActive: g.active !== false,
+      membersCount: (g.members || []).length,
+      billingType: g.billingType || 'invoice'
+    });
+  });
 
-  const quickPickInner = (q.trim() && matched.length)
+  const companyEntries = Array.from(compMap.values()).sort((a, b) =>
+    stripDiacritics(a.compName).localeCompare(stripDiacritics(b.compName), 'pl', { sensitivity: 'base' })
+  );
+
+  // Filter by tab chip
+  const showInd = (cf === 'all' || cf === 'individual' || cf === 'invoice' || cf === 'cashless');
+  const showGrp = (cf === 'all' || cf === 'group' || cf === 'invoice');
+
+  const filteredInd = showInd ? indEntries.filter(item => {
+    if (cf === 'invoice' && item.billingType !== 'invoice') return false;
+    if (cf === 'cashless' && item.billingType === 'invoice') return false;
+    if (qNorm && !item.searchHay.includes(qNorm)) return false;
+    return true;
+  }) : [];
+
+  const filteredCompanies = showGrp ? companyEntries.map(comp => {
+    const matchingSubgroups = comp.groups.filter(sg => {
+      if (!qNorm) return true;
+      return stripDiacritics(`${comp.compName} ${sg.name}`).includes(qNorm);
+    });
+    const compMatchesQuery = !qNorm || stripDiacritics(comp.compName).includes(qNorm) || matchingSubgroups.length > 0;
+    if (!compMatchesQuery) return null;
+    return {
+      ...comp,
+      visibleGroups: qNorm ? matchingSubgroups : comp.groups
+    };
+  }).filter(Boolean) : [];
+
+  // Build unified list where inactive items go to the very end
+  const unifiedItems = [];
+
+  filteredInd.forEach(item => {
+    unifiedItems.push({
+      sortBucket: item.active ? 0 : 2,
+      sortKey: item.sortKey,
+      id: item.id,
+      label: item.name,
+      sublabel: item.active ? '' : 'Nieaktywny',
+      html: `
+        <div class="con-card ${item.active ? '' : 'inactive'} ${pickedId === item.id ? 'matched' : ''}" id="conCard_${item.id}">
+          <div class="con-grid-head">
+            <span>Imię i nazwisko</span>
+            <span style="text-align:center;">Stawka</span>
+            <span style="text-align:center;">Czas</span>
+          </div>
+          <div class="con-grid-row">
+            <div class="con-col-name">${highlightMatchText(item.name, q)}</div>
+            <div class="con-col-rate">${renderInlineRateOrTime('group', '', '', '', '') ? '' : ''}${esc(item.rateDisplay)}</div>
+            <div class="con-col-time">${esc(item.timeDisplay)}</div>
+          </div>
+          <div class="con-badges-row">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              <span class="badge b-inv">${item.isPair ? 'Indywidualne · Para' : 'Indywidualne'}</span>
+              <span class="badge ${item.billingType === 'invoice' ? 'b-inv' : 'b-cash'}">${item.billingType === 'invoice' ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
+              ${!item.active ? '<span class="badge" style="background:rgba(148,163,184,0.22);color:var(--muted);">Nieaktywny</span>' : ''}
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <button type="button" class="active-toggle-btn ${item.active ? '' : 'is-inactive'}" onclick="toggleContractorActive('student', '${item.id}')">${item.active ? '✓ Aktywny' : '○ Nieaktywny'}</button>
+              <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('individual', '${item.id}')">Edytuj</button>
+            </div>
+          </div>
+        </div>`
+    });
+  });
+
+  filteredCompanies.forEach(comp => {
+    const anyActiveSub = comp.visibleGroups.some(g => g.active);
+    const isEffectivelyActive = comp.companyActive && (comp.visibleGroups.length === 0 || anyActiveSub);
+    const safeComp = esc(comp.compName).replace(/'/g, "\\'");
+
+    const subgroupsHtml = comp.visibleGroups.map(sg => `
+      <div class="con-subgroup-card ${sg.active ? '' : 'inactive'}" id="conCard_${sg.id}">
+        <div class="con-grid-row" style="padding:2px 4px;">
+          <div class="con-col-name" style="font-size:14px;">${highlightMatchText(sg.name, q)} <span class="card-sub">(${sg.membersCount} os.)</span></div>
+          <div class="con-col-rate">${renderInlineRateOrTime('group', sg.id, 'rate', fmtPLN(sg.ratePerHour), sg.ratePerHour)}</div>
+          <div class="con-col-time">${renderInlineRateOrTime('group', sg.id, 'duration', `${sg.durationMin}'`, sg.durationMin)}</div>
+        </div>
+        <div class="con-badges-row" style="padding-top:6px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <span class="badge b-pair">Podgrupa</span>
+            ${!sg.active ? '<span class="badge" style="background:rgba(148,163,184,0.22);color:var(--muted);">Nieaktywna</span>' : ''}
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="active-toggle-btn ${sg.active ? '' : 'is-inactive'}" onclick="toggleContractorActive('group', '${sg.id}')">${sg.active ? '✓ Aktywna' : '○ Nieaktywna'}</button>
+            <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('group', '${sg.id}')">Edytuj</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    unifiedItems.push({
+      sortBucket: isEffectivelyActive ? 1 : 2,
+      sortKey: stripDiacritics(comp.compName),
+      id: comp.id,
+      label: comp.compName,
+      sublabel: isEffectivelyActive ? 'Firma · Grupy' : 'Firma · Nieaktywna',
+      html: `
+        <div class="con-company-block ${isEffectivelyActive ? '' : 'inactive'} ${pickedId === comp.id ? 'matched' : ''}" id="conCard_${comp.id}">
+          <div class="con-grid-head">
+            <span>Firma / Zajęcia grupowe</span>
+            <span style="text-align:center;">Stawka</span>
+            <span style="text-align:center;">Czas</span>
+          </div>
+          <div class="con-grid-row">
+            <div class="con-col-name">${highlightMatchText(comp.compName, q)}</div>
+            <div class="con-col-rate">${renderInlineRateOrTime('company', comp.compName, 'rate', fmtPLN(comp.ratePerHour), comp.ratePerHour)}</div>
+            <div class="con-col-time">${renderInlineRateOrTime('company', comp.compName, 'duration', `${comp.durationMin}'`, comp.durationMin)}</div>
+          </div>
+          <div class="con-badges-row">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              <span class="badge b-pair">Grupowe · Firma</span>
+              <span class="badge b-inv">Faktura</span>
+              <span class="card-sub">Zmiana stawki lub czasu firmy aktualizuje podgrupy</span>
+            </div>
+            <button type="button" class="active-toggle-btn ${comp.companyActive ? '' : 'is-inactive'}" onclick="toggleContractorActive('company', '${safeComp}')">${comp.companyActive ? '✓ Aktywna' : '○ Nieaktywna'}</button>
+          </div>
+          ${subgroupsHtml ? `<div class="con-subgroups-wrap">${subgroupsHtml}</div>` : ''}
+        </div>`
+    });
+  });
+
+  unifiedItems.sort((a, b) => {
+    if (a.sortBucket !== b.sortBucket) return a.sortBucket - b.sortBucket;
+    return a.sortKey.localeCompare(b.sortKey, 'pl', { sensitivity: 'base' });
+  });
+
+  const matchedForPick = qNorm ? unifiedItems : [];
+  const finalUnified = pickedId ? unifiedItems.filter(x => x.id === pickedId) : unifiedItems;
+
+  const quickPickHtml = (qNorm && matchedForPick.length)
     ? `<div class="con-pick-strip">
-        <span class="card-sub" style="font-weight:800;">Dopasowani (${matched.length}):</span>
-        ${matched.slice(0, 8).map(m => `
+        <span class="card-sub" style="font-weight:800;">Dopasowani (${matchedForPick.length}):</span>
+        ${matchedForPick.slice(0, 8).map(m => `
           <button type="button" class="con-pick-pill ${pickedId === m.id ? 'selected' : ''}" onclick="pickSearchedContractor('${m.id}')">
-            ${esc(m.name)}${m.company ? ` · ${esc(m.company)}` : ''}
+            ${esc(m.label)}${m.sublabel ? ` · ${esc(m.sublabel)}` : ''}
           </button>
         `).join('')}
         ${pickedId ? `<button type="button" class="btn btn-soft btn-sm" onclick="pickSearchedContractor('${pickedId}')">Pokaż wszystkie dopasowania</button>` : ''}
       </div>`
     : '';
 
-  const cardsInner = finalList.length ? finalList.map(c => {
-    const isHl = !!(q.trim() || pickedId === c.id);
-    return `
-    <div class="con-card ${isHl ? 'matched' : ''}" id="conCard_${c.id}">
-      <div class="con-grid-head">
-        <span>Imię i nazwisko / Firma</span>
-        <span style="text-align:center;">Stawka</span>
-        <span style="text-align:center;">Czas</span>
-      </div>
-      <div class="con-grid-row">
-        <div class="con-col-name">${highlightMatchText(c.name, q)}</div>
-        <div class="con-col-rate num">${esc(c.rateLabel)}</div>
-        <div class="con-col-time num">${esc(c.timeLabel)}</div>
-      </div>
-      <div class="con-badges-row">
-        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-          <span class="badge ${c.kind === 'group' ? 'b-pair' : 'b-inv'}">${esc(c.lessonBadge)}</span>
-          <span class="badge ${c.billingType === 'invoice' ? 'b-inv' : 'b-cash'}">${c.billingType === 'invoice' ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
-          ${c.extraInfo ? `<span class="card-sub num">${highlightMatchText(c.extraInfo, q)}</span>` : ''}
-        </div>
-        <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('${c.kind}', '${c.id}')">Edytuj</button>
-      </div>
-    </div>`;
-  }).join('') : '<div class="card empty-state">Brak kontrahentów spełniających kryteria</div>';
+  const cardsHtml = finalUnified.length
+    ? finalUnified.map(x => x.html).join('')
+    : '<div class="card empty-state">Brak kontrahentów spełniających kryteria</div>';
 
-  const totalCount = indRows.length + grpRows.length;
+  return { quickPickHtml, cardsHtml, indCount: indEntries.length, grpCount: companyEntries.length };
+}
+
+renderContractorsView = function() {
+  ensureGroupCompaniesState();
+  const cf = appState.conFilter || 'all';
+  const q = appState.conSearch || '';
+  const built = buildContractorsSectionsHtml();
+  const totalCount = built.indCount + built.grpCount;
 
   return `
     <div class="card">
       <div class="card-head">
         <div>
           <div class="card-title">Kontrahenci</div>
-          <div class="card-sub">Sortowane alfabetycznie po nazwisku · zmiany aktualizują pozostałe widoki</div>
+          <div class="card-sub">Aktywni alfabetycznie (grupy pod firmą), nieaktywni na końcu na szaro</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('group', '', 'invoice')">+ Grupa</button>
@@ -4546,22 +4745,23 @@ renderContractorsView = function() {
       </div>
       <div class="scroll-row">
         <button type="button" class="chip ${cf==='all'?'active':''}" onclick="setConFilter('all')">Wszyscy (${totalCount})</button>
-        <button type="button" class="chip ${cf==='individual'?'active':''}" onclick="setConFilter('individual')">Indywidualne (${indRows.length})</button>
-        <button type="button" class="chip ${cf==='group'?'active':''}" onclick="setConFilter('group')">Grupowe (${grpRows.length})</button>
+        <button type="button" class="chip ${cf==='individual'?'active':''}" onclick="setConFilter('individual')">Indywidualne (${built.indCount})</button>
+        <button type="button" class="chip ${cf==='group'?'active':''}" onclick="setConFilter('group')">Grupowe (${built.grpCount})</button>
         <button type="button" class="chip ${cf==='invoice'?'active':''}" onclick="setConFilter('invoice')">Faktura</button>
         <button type="button" class="chip ${cf==='cashless'?'active':''}" onclick="setConFilter('cashless')">Ewidencja bezrachunkowa</button>
       </div>
       <div class="con-search-box">
         <input type="text" id="conSearchInput" class="con-search-input" value="${esc(q)}" oninput="onConSearchInput(this.value)" placeholder="Wpisz pierwsze litery nazwiska, imienia lub firmy..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
       </div>
-      <div id="conPickStripWrap">${quickPickInner}</div>
+      <div id="conPickStripWrap">${built.quickPickHtml}</div>
     </div>
     <div id="conCardsListWrap" style="display:flex;flex-direction:column;gap:10px;">
-      ${cardsInner}
+      ${built.cardsHtml}
     </div>`;
 };
 
 renderAll = function() {
+  ensureGroupCompaniesState();
   document.documentElement.setAttribute('data-theme', appState.theme);
   document.getElementById('topMonthLabel').textContent = monthLabelPL(appState.year, appState.month);
   document.querySelectorAll('.bottom-nav .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === appState.activeTab));
