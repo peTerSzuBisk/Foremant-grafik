@@ -649,6 +649,7 @@
   }
   .receipt-text {
     font-size: 13px; line-height: 1.52; white-space: pre-line; color: var(--text);
+    text-align: justify; text-justify: inter-word;
   }
   .receipt-vis-wrap {
     padding-top: 11px; border-top: 1px dashed var(--border);
@@ -2357,24 +2358,66 @@ function canvasRoundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function wrapCanvasLines(ctx, text, maxW) {
+function wrapCanvasLines(ctx, text, maxW, fontFamily, baseFontSize, acctFontSize) {
   const paragraphs = String(text || '').split('\n');
   const lines = [];
+  const baseFont = `500 ${baseFontSize}px ${fontFamily}`;
+  const acctFont = `600 ${acctFontSize}px ${fontFamily}`;
+
   paragraphs.forEach(p => {
-    if (!p.trim()) { lines.push(''); return; }
-    const words = p.split(' ');
-    let cur = '';
-    words.forEach(w => {
-      const test = cur ? cur + ' ' + w : w;
-      if (ctx.measureText(test).width > maxW && cur) {
-        lines.push(cur);
-        cur = w;
+    if (!p.trim()) {
+      lines.push({ tokens: [], isLastInPara: true, hasAcct: false });
+      return;
+    }
+
+    // Tokenize paragraph so parenthesized bank account `(44 1140 ... 2250)` stays atomic on one line
+    const tokens = [];
+    const acctRegex = /\([0-9][0-9\s]{12,}[0-9]\)/g;
+    let lastIdx = 0;
+    let m;
+    while ((m = acctRegex.exec(p)) !== null) {
+      const before = p.slice(lastIdx, m.index);
+      before.split(' ').filter(Boolean).forEach(w => tokens.push({ text: w, isAcct: false }));
+      tokens.push({ text: m[0], isAcct: true });
+      lastIdx = m.index + m[0].length;
+    }
+    const tail = p.slice(lastIdx);
+    tail.split(' ').filter(Boolean).forEach(w => tokens.push({ text: w, isAcct: false }));
+
+    const measureTok = (tok) => {
+      ctx.font = tok.isAcct ? acctFont : baseFont;
+      return ctx.measureText(tok.text).width;
+    };
+    ctx.font = baseFont;
+    const spaceW = ctx.measureText(' ').width;
+
+    let curTokens = [];
+    let curW = 0;
+    tokens.forEach(tok => {
+      const tw = measureTok(tok);
+      const addW = curTokens.length ? (spaceW + tw) : tw;
+      if (curW + addW > maxW && curTokens.length) {
+        lines.push({
+          tokens: curTokens,
+          isLastInPara: false,
+          hasAcct: curTokens.some(t => t.isAcct)
+        });
+        curTokens = [tok];
+        curW = tw;
       } else {
-        cur = test;
+        curTokens.push(tok);
+        curW += addW;
       }
     });
-    if (cur) lines.push(cur);
+    if (curTokens.length) {
+      lines.push({
+        tokens: curTokens,
+        isLastInPara: true,
+        hasAcct: curTokens.some(t => t.isAcct)
+      });
+    }
   });
+
   return lines;
 }
 
@@ -2386,13 +2429,17 @@ function generateSummaryJpg(itemId) {
     const W = 900;
     const pad = 48;
     const innerW = W - pad * 2;
+    const textMaxW = innerW - 56;
     const fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif';
+    const baseFontSize = 22;
+    const acctFontSize = 18;
+    const baseTextFont = `500 ${baseFontSize}px ${fontFamily}`;
+    const acctTextFont = `600 ${acctFontSize}px ${fontFamily}`;
 
-    // Measure text height first
+    // Measure text height first with atomic parenthesized account number
     const tmp = document.createElement('canvas');
     const tctx = tmp.getContext('2d');
-    tctx.font = `500 22px ${fontFamily}`;
-    const textLines = wrapCanvasLines(tctx, item.receipt, innerW - 48);
+    const textLines = wrapCanvasLines(tctx, item.receipt, textMaxW, fontFamily, baseFontSize, acctFontSize);
     const lineH = 33;
     const textBlockH = textLines.length * lineH;
 
@@ -2487,42 +2534,41 @@ function generateSummaryJpg(itemId) {
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // English summary text (smaller font for bank account in parentheses so all digits fit on one line)
+    // English summary text: smart justification (only when line fills >= 78% of width so no awkward gaps)
+    // and single-line parenthesized account number in slightly smaller font
     let ty = textBoxTop + 18;
-    const baseTextFont = `500 22px ${fontFamily}`;
-        textLines.forEach(line => {
-      if (line) {
-        const match = line.match(/^(.*?\()([^)]+)(\).*)$/);
-        if (match && /\d[\d\s]{10,}\d/.test(match[2])) {
-          let xCur = pad + 28;
-          ctx.fillStyle = '#1f2e28';
-          ctx.font = baseTextFont;
-          const prefixTxt = match[1];
-          const acctTxt = match[2];
-          const suffixTxt = match[3];
-          ctx.fillText(prefixTxt, xCur, ty);
-          xCur += ctx.measureText(prefixTxt).width;
+    ctx.font = baseTextFont;
+    const baseSpaceW = ctx.measureText(' ').width;
 
-          const suffixW = ctx.measureText(suffixTxt).width;
-          const availAcctW = Math.max(120, (pad + innerW - 28) - xCur - suffixW - 6);
-          let acctSize = 15.0;
-          ctx.font = `600 ${acctSize}px ${fontFamily}`;
-          while (acctSize > 11.0 && ctx.measureText(acctTxt).width > availAcctW) {
-            acctSize -= 0.5;
-            ctx.font = `600 ${acctSize}px ${fontFamily}`;
+    textLines.forEach(lineObj => {
+      if (lineObj && lineObj.tokens && lineObj.tokens.length) {
+        const toks = lineObj.tokens;
+        const widths = toks.map(t => {
+          ctx.font = t.isAcct ? acctTextFont : baseTextFont;
+          return ctx.measureText(t.text).width;
+        });
+        const wordsTotalW = widths.reduce((a, b) => a + b, 0);
+        const gapsCount = toks.length - 1;
+        const naturalW = wordsTotalW + gapsCount * baseSpaceW;
+        const leftoverW = textMaxW - naturalW;
+
+        // Justify only non-final paragraph lines that already cover >= 78% of line width
+        // and where extra space per gap stays compact (<= 1.65x normal space)
+        let spaceStep = baseSpaceW;
+        if (!lineObj.isLastInPara && gapsCount > 0 && naturalW >= textMaxW * 0.78) {
+          const extraPerGap = leftoverW / gapsCount;
+          if (extraPerGap <= baseSpaceW * 1.65) {
+            spaceStep = baseSpaceW + extraPerGap;
           }
-          ctx.fillStyle = '#16261f';
-          ctx.fillText(acctTxt, xCur, ty);
-          xCur += ctx.measureText(acctTxt).width;
-
-          ctx.fillStyle = '#1f2e28';
-          ctx.font = baseTextFont;
-          ctx.fillText(suffixTxt, xCur, ty);
-        } else {
-          ctx.fillStyle = '#1f2e28';
-          ctx.font = baseTextFont;
-          ctx.fillText(line, pad + 28, ty);
         }
+
+        let xCur = pad + 28;
+        toks.forEach((t, idx) => {
+          ctx.fillStyle = t.isAcct ? '#16261f' : '#1f2e28';
+          ctx.font = t.isAcct ? acctTextFont : baseTextFont;
+          ctx.fillText(t.text, xCur, ty);
+          xCur += widths[idx] + spaceStep;
+        });
       }
       ty += lineH;
     });
