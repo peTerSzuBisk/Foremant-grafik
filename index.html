@@ -5307,7 +5307,7 @@ function buildBillingCardsAndPickHtml() {
             <span>${item.fl.paid ? '✓' : '○'}</span>
             <span>Opłacone</span>
           </button>
-          <div class="bill-due-red num ${item.fl.paid ? 'settled' : ''}">Do zapłaty: ${fmtPLN(dueAmount)}</div>
+          
         </div>
       </div>
 
@@ -5366,7 +5366,7 @@ renderBillingView = function() {
     <div class="card">
       <div class="card-head">
         <div>
-          <div class="card-title">Rozliczenia miesięczne · ${esc(mLabel)}</div>
+          <div class="card-title">Rozliczenia miesięczne · ${esc(mLabel)} · Do zapłaty: <span class="num" style="color:var(--danger);">${fmtPLN(Math.max(0, Number(built.sumAll || 0) - Number(built.sumPaid || 0)))}</span></div>
           <div class="card-sub">Ewidencja bezrachunkowa (data wystawienia: ${fmtDateFull(issueIso)}) · sortowane po nazwisku</div>
         </div>
         <button type="button" class="btn btn-primary btn-sm" onclick="downloadCashlessRegisterPdf()">Pobierz PDF (Ewidencja)</button>
