@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>fore - Grafik Zajęć (Etap 1)</title>
+<title>FOREMANT - Grafik i Rozliczenia</title>
 <style>
   :root {
     --radius: 20px;
@@ -358,6 +358,32 @@
 
   .legend-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   @media (max-width: 620px) { .legend-grid { grid-template-columns: repeat(2, 1fr); } }
+  
+  .bill-card {
+    background: var(--glass-input); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .bill-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .bill-toggles { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .toggle-pill {
+    border: 1px solid var(--border); background: var(--glass); color: var(--muted);
+    font-family: inherit; font-size: 11.5px; font-weight: 800;
+    padding: 5px 10px; border-radius: 999px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .toggle-pill.on-ok { background: var(--ok-soft); color: var(--ok); border-color: rgba(22,163,74,0.35); }
+  .toggle-pill.on-info { background: var(--info-soft); color: var(--info); border-color: rgba(37,99,235,0.35); }
+  .toggle-pill.on-warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(217,119,6,0.35); }
+
+  .receipt-box {
+    background: var(--glass); border: 1px solid var(--border);
+    border-radius: 14px; padding: 11px 12px;
+    font-size: 12.5px; line-height: 1.48; white-space: pre-line;
+    color: var(--text);
+  }
+  .receipt-actions { display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
+
   .legend-pill {
     display: flex; align-items: center; gap: 7px;
     padding: 7px 9px; border-radius: 11px;
@@ -469,7 +495,7 @@
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
       <div class="fore-logo-mark" style="width:52px;height:52px;padding:6px;" id="authForeLogo"></div>
       <div>
-        <div style="font-size:17px;font-weight:900;">fore · Grafik Zajęć</div>
+        <div style="font-size:17px;font-weight:900;">FOREMANT</div>
         <div class="card-sub">Logowanie do chmury (opcjonalne)</div>
       </div>
     </div>
@@ -492,7 +518,7 @@
     <div class="brand">
       <div class="fore-logo-mark" style="width:40px;height:40px;padding:5px;" id="topForeLogo"></div>
       <div>
-        <div class="brand-title">fore · Grafik Zajęć</div>
+        <div class="brand-title">FOREMANT</div>
         <div class="brand-sub" id="topbarSub">Etap 1 · Grafik lekcji</div>
       </div>
     </div>
@@ -574,12 +600,18 @@
         </select>
       </div>
     </div>
-    <div class="field">
-      <label>Typ zajęć</label>
-      <select class="input" id="stIsPair">
-        <option value="0">Indywidualne (1 osoba)</option>
-        <option value="1">Para / duet (np. 75 + 75 zł)</option>
-      </select>
+    <div class="row-2">
+      <div class="field">
+        <label>Typ zajęć</label>
+        <select class="input" id="stIsPair">
+          <option value="0">Indywidualne (1 osoba)</option>
+          <option value="1">Para / duet (np. 75 + 75 zł)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Odbiorca na WhatsApp (np. Patrycja Pawlik)</label>
+        <input type="text" class="input" id="stRecipientName" placeholder="Domyślnie: nazwa / imię" />
+      </div>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn btn-danger" id="btnDeleteStudent" style="display:none;" onclick="deleteCurrentStudent()">Usuń</button>
@@ -679,22 +711,7 @@
 </div>
 
 <script>
-const FORE_LOGO_SVG = `<svg viewBox="0 0 260 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="foreGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="currentColor" stop-opacity="0.96" />
-      <stop offset="100%" stop-color="currentColor" stop-opacity="0.58" />
-    </linearGradient>
-  </defs>
-  <g stroke="url(#foreGrad)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M56 102V24c0-10 7-16 17-16" />
-    <path d="M40 44h30" />
-    <circle cx="96" cy="74" r="24" />
-    <path d="M138 98V54c0-6 5-10 12-10 5 0 9 3 11 7" />
-    <path d="M214 74h-38c0 13 9 24 21 24 8 0 14-4 17-10" />
-    <path d="M176 74c0-12 8-22 19-22 10 0 19 9 19 22" />
-  </g>
-</svg>`;
+const FORE_LOGO_SVG = `<svg viewBox="0 0 220 120" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="foreBrandGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1b4852" /><stop offset="100%" stop-color="#5c7682" /></linearGradient></defs><path d="M22 14 C34 10 46 8 56 4 L56 58 L39 58 L39 24 C34 25 28 24 22 14 Z" fill="url(#foreBrandGrad)"/><path d="M39 64 L56 64 L56 108 L39 108 Z" fill="url(#foreBrandGrad)"/><path d="M72 34 A36 36 0 1 1 72 86 A36 36 0 1 1 72 34 Z M72 48 A22 22 0 1 0 72 72 A22 22 0 1 0 72 48 Z" fill="url(#foreBrandGrad)" fill-rule="evenodd"/><path d="M108 32 C122 36 134 42 144 50 L144 108 L128 108 L128 56 C121 50 114 46 108 45 Z" fill="url(#foreBrandGrad)"/><path d="M168 32 A36 36 0 1 1 144 88 L156 77 A22 22 0 1 0 168 46 Z" fill="url(#foreBrandGrad)"/><rect x="168" y="61" width="38" height="11" rx="2" fill="url(#foreBrandGrad)"/></svg>`;
 
 const STORAGE_KEY = 'fore_school_v1_etap1';
 
@@ -1108,8 +1125,7 @@ function openGroupModal(grpId = '') {
     document.getElementById('grpName').value = g.name;
     document.getElementById('grpClient').value = g.client || 'Profitroom';
     document.getElementById('grpRatePerHour').value = g.ratePerHour ?? 170;
-    document.getElementById('grpMembersText').value = (g.members || []).join('
-');
+    document.getElementById('grpMembersText').value = (g.members || []).join('\n');
   } else {
     document.getElementById('groupModalTitle').textContent = 'Nowa grupa';
     document.getElementById('btnDeleteGroup').style.display = 'none';
@@ -1125,9 +1141,7 @@ function saveGroup() {
   const name = document.getElementById('grpName').value.trim();
   if (!name) { showToast('Podaj nazwę grupy'); return; }
   const members = document.getElementById('grpMembersText').value
-    .split(/
-?
-/)
+    .split(/\r?\n/)
     .map(s => s.trim())
     .filter(Boolean);
   const payload = {
@@ -1272,7 +1286,7 @@ function renderStudentCard(st) {
               ${inlineEditState.studentId === st.id
                 ? `<input type="number" step="1" min="0" id="inlineFee_${st.id}" class="fee-inline-input num" value="${esc(st.fee)}" onkeydown="if(event.key==='Enter'){event.preventDefault();commitInlineStudentFee('${st.id}',this.value);}else if(event.key==='Escape'){inlineEditState.studentId=null;renderAll();}" onblur="commitInlineStudentFee('${st.id}',this.value)" />`
                 : `<strong>${fmtPLN(st.fee)}</strong><button type="button" class="fee-edit-btn" onclick="startInlineStudentFee('${st.id}')" title="Zmień kwotę za zajęcia">${PENCIL_SVG}</button>`}
-              <span>(${st.duration}')</span>
+              <span>(${st.duration}&prime;)</span>
             </span>
           </div>
         </div>
@@ -1358,11 +1372,11 @@ function renderScheduleView() {
       return `
         <div class="member-row">
           <div class="member-name">${esc(mName)}</div>
-          <button type="button" class="att-quick-btn ${meta.cls}" onclick="cycleGroupMemberStatus('${grp.id}', '${esc(mName).replace(/'/g, "\'")}')" title="Kliknij, aby zmienić status obecności">
+          <button type="button" class="att-quick-btn ${meta.cls}" onclick="cycleGroupMemberStatus('${grp.id}', '${esc(mName).replace(/'/g, "\\'")}')" title="Kliknij, aby zmienić status obecności">
             <span>${meta.icon}</span>
             <span>${esc(meta.label)}</span>
           </button>
-          <button type="button" class="step-btn" onclick="removeGroupMember('${grp.id}', '${esc(mName).replace(/'/g, "\'")}')" title="Usuń z grupy">&times;</button>
+          <button type="button" class="step-btn" onclick="removeGroupMember('${grp.id}', '${esc(mName).replace(/'/g, "\\'")}')" title="Usuń z grupy">&times;</button>
         </div>`;
     }).join('') : '<div class="empty-state">Brak członków w tej grupie</div>';
 
@@ -1426,6 +1440,236 @@ function renderScheduleView() {
     ${bodyHtml}`;
 }
 
+
+const MATEUSZ_ACCOUNT = '44 1140 2004 0000 3902 8042 2250';
+if (!appState.billingFilter) appState.billingFilter = 'all';
+if (!appState.billingFlagsByMonth) appState.billingFlagsByMonth = {};
+
+// Enrich default recipientName for known students from screenshots if missing
+(function enrichRecipients() {
+  const recMap = {
+    st_jagoda: 'Jagoda',
+    st_gosia: 'Gosia',
+    st_feliks: 'Patrycja Pawlik',
+    st_szymon: 'Szymon',
+    st_piotr: 'Piotr',
+    st_alicja: 'Alicja',
+    st_columbia: 'Maria i Kasia',
+    st_rafal_es: 'Rafał',
+    st_kacper: 'Kacper',
+    st_mateusz_d: 'Mateusz',
+    st_marek: 'Marek',
+    st_anna_adrian: 'Anna i Adrian',
+    st_michal: 'Michał',
+    st_joanna: 'Joanna',
+    st_tomasz: 'Tomasz',
+    st_dariusz: 'Dariusz',
+    st_rafal_en: 'Rafał',
+    st_dominik: 'Dominik',
+    st_witold: 'Witold',
+    st_lukasz: 'Łukasz',
+    st_mateusz_l: 'Mateusz'
+  };
+  (appState.students || []).forEach(st => {
+    if (!st.recipientName && recMap[st.id]) st.recipientName = recMap[st.id];
+  });
+})();
+
+const _origOpenStudentModal = openStudentModal;
+openStudentModal = function(stId = '', defaultBilling = 'invoice') {
+  _origOpenStudentModal(stId, defaultBilling);
+  const recInp = document.getElementById('stRecipientName');
+  if (!recInp) return;
+  if (stId) {
+    const st = appState.students.find(x => x.id === stId);
+    recInp.value = (st && st.recipientName) ? st.recipientName : '';
+  } else {
+    recInp.value = '';
+  }
+};
+
+const _origSaveStudent = saveStudent;
+saveStudent = function() {
+  const editId = document.getElementById('editStudentId').value;
+  const recVal = (document.getElementById('stRecipientName')?.value || '').trim();
+  const grpVal = (document.getElementById('stGroupName')?.value || '').trim();
+  _origSaveStudent();
+  const target = editId
+    ? appState.students.find(x => x.id === editId)
+    : appState.students[appState.students.length - 1];
+  if (target) {
+    target.recipientName = recVal || grpVal || target.fullName;
+    saveState();
+    renderAll();
+  }
+};
+
+function setBillingFilter(f) {
+  appState.billingFilter = f;
+  saveState();
+  renderAll();
+}
+
+function ensureBillingFlags(key) {
+  const ym = currentYM();
+  if (!appState.billingFlagsByMonth) appState.billingFlagsByMonth = {};
+  if (!appState.billingFlagsByMonth[ym]) appState.billingFlagsByMonth[ym] = {};
+  if (!appState.billingFlagsByMonth[ym][key]) {
+    appState.billingFlagsByMonth[ym][key] = { sent: false, paid: false };
+  }
+  return appState.billingFlagsByMonth[ym][key];
+}
+
+function toggleBillingFlag(key, prop) {
+  const fl = ensureBillingFlags(key);
+  fl[prop] = !fl[prop];
+  saveState();
+  renderAll();
+}
+
+function monthLabelEN(year, month) {
+  const names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  return `${names[month]} ${year}`;
+}
+
+function buildWhatsAppReceipt(st, count, total) {
+  const name = (st.recipientName || st.groupName || '').trim();
+  const monthEn = monthLabelEN(appState.year, appState.month);
+  const amtStr = Number(total || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (st.billingType === 'invoice') {
+    return `Hello ${name},\n\nI hope this message finds you well. 😊\n\nHere is the summary of our classes in ${monthEn}. You will find the invoice in KSeF.\n\nKindly transfer ${amtStr} PLN to my account (${MATEUSZ_ACCOUNT}) within 14 days.\n\nPlease do not use BLIK and make the transfer from an account registered to your company or your first and last name, with the title "za zajęcia w ${monthEn}". 🙏\n\nCheers ! 🙌`;
+  }
+  return `Hello ${name},\n\nI hope this message finds you well. 😊\n\nHere is the summary of our classes in ${monthEn}.\n\nKindly transfer ${amtStr} PLN to my account (${MATEUSZ_ACCOUNT}) within 14 days.\n\nPlease do not use BLIK and make the transfer from an account registered to your first and last name, with the title "za zajęcia w ${monthEn}". 🙏\n\nCheers ! 🙌`;
+}
+
+function copyWhatsAppText(encodedText) {
+  const text = decodeURIComponent(encodedText);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast('Skopiowano kwitek na WhatsApp')).catch(() => showToast('Skopiowano tekst'));
+  } else {
+    showToast('Tekst gotowy');
+  }
+}
+
+function openWhatsAppShare(encodedText) {
+  const text = decodeURIComponent(encodedText);
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+}
+
+function renderBillingView() {
+  const mLabel = monthLabelPL(appState.year, appState.month);
+  const bf = appState.billingFilter || 'all';
+
+  const studentRows = appState.students.map(st => {
+    const { count, total } = calcStudentCountAndTotal(st);
+    const fl = ensureBillingFlags(st.id);
+    const receipt = buildWhatsAppReceipt(st, count, total);
+    const enc = encodeURIComponent(receipt);
+    const isInv = st.billingType === 'invoice';
+    return {
+      id: st.id,
+      title: `${st.groupName} · ${st.fullName}`,
+      sub: `${isInv ? 'Faktura (KSeF)' : 'Ewidencja bezrachunkowa'} · Odbiorca: ${st.recipientName || st.groupName} · ${count} × ${fmtPLN(st.fee)} (${st.duration}&prime;)`,
+      isInv,
+      total,
+      fl,
+      receipt,
+      enc
+    };
+  });
+
+  const groupRows = appState.groups.map(grp => {
+    const gData = ensureGroupMonthData(grp.id);
+    const hours = Object.keys(gData).length;
+    const rate = Number(grp.ratePerHour || 170);
+    const total = hours * rate;
+    const fl = ensureBillingFlags(grp.id);
+    const receipt = `Hello ${grp.client || 'Team'},\n\nSummary of group classes (${grp.name}) in ${monthLabelEN(appState.year, appState.month)}: ${hours}h × ${rate} PLN = ${total.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} PLN.`;
+    const enc = encodeURIComponent(receipt);
+    return {
+      id: grp.id,
+      title: grp.name,
+      sub: `${grp.client || 'Profitroom'} · ${hours}h × ${fmtPLN(rate)}/h · ${grp.members.length} osób`,
+      isInv: true,
+      total,
+      fl,
+      receipt,
+      enc
+    };
+  });
+
+  const allItems = [...studentRows, ...groupRows].filter(x => x.total > 0 || bf === 'all');
+  const sumAll = allItems.reduce((s, x) => s + x.total, 0);
+  const sumInv = allItems.filter(x => x.isInv).reduce((s, x) => s + x.total, 0);
+  const sumCash = allItems.filter(x => !x.isInv).reduce((s, x) => s + x.total, 0);
+  const sumPaid = allItems.filter(x => x.fl.paid).reduce((s, x) => s + x.total, 0);
+
+  const filtered = allItems.filter(x => {
+    if (bf === 'invoice') return x.isInv;
+    if (bf === 'cashless') return !x.isInv;
+    if (bf === 'unpaid') return !x.fl.paid;
+    return true;
+  });
+
+  const cardsHtml = filtered.length ? filtered.map(item => `
+    <div class="bill-card">
+      <div class="bill-top">
+        <div>
+          <div class="ind-name">${esc(item.title)}</div>
+          <div class="ind-sub">
+            <span class="badge ${item.isInv ? 'b-inv' : 'b-cash'}">${item.isInv ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
+            <span>${esc(item.sub)}</span>
+          </div>
+        </div>
+        <strong class="num" style="font-size:17px;">${fmtPLN(item.total)}</strong>
+      </div>
+
+      <div class="bill-toggles">
+        <button type="button" class="toggle-pill ${item.fl.sent ? 'on-info' : ''}" onclick="toggleBillingFlag('${item.id}', 'sent')">
+          <span>${item.fl.sent ? '✓' : '○'}</span>
+          <span>Info wysłane</span>
+        </button>
+        <button type="button" class="toggle-pill ${item.fl.paid ? 'on-ok' : ''}" onclick="toggleBillingFlag('${item.id}', 'paid')">
+          <span>${item.fl.paid ? '✓' : '○'}</span>
+          <span>Opłacone</span>
+        </button>
+      </div>
+
+      <div class="receipt-box">${esc(item.receipt)}</div>
+
+      <div class="receipt-actions">
+        <button type="button" class="btn btn-soft btn-sm" onclick="copyWhatsAppText('${item.enc}')">Kopiuj kwitek</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openWhatsAppShare('${item.enc}')">Wyślij na WhatsApp</button>
+      </div>
+    </div>
+  `).join('') : '<div class="card empty-state">Brak pozycji w wybranym filtrze</div>';
+
+  return `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Rozliczenia miesięczne · ${esc(mLabel)}</div>
+          <div class="card-sub">Automatyczna kalkulacja (zajęcia × stawka) oraz gotowe formułki KSeF / bezrachunkowe</div>
+        </div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-box"><small>Należności razem</small><strong class="num">${fmtPLN(sumAll)}</strong></div>
+        <div class="kpi-box"><small>Faktura</small><strong class="num text-ok">${fmtPLN(sumInv)}</strong></div>
+        <div class="kpi-box"><small>Ewidencja bezrachunkowa</small><strong class="num">${fmtPLN(sumCash)}</strong></div>
+        <div class="kpi-box"><small>Opłacone</small><strong class="num text-ok">${fmtPLN(sumPaid)}</strong></div>
+      </div>
+      <div class="scroll-row" style="margin-top:12px;">
+        <button type="button" class="chip ${bf==='all'?'active':''}" onclick="setBillingFilter('all')">Wszystkie (${allItems.length})</button>
+        <button type="button" class="chip ${bf==='invoice'?'active':''}" onclick="setBillingFilter('invoice')">Faktura</button>
+        <button type="button" class="chip ${bf==='cashless'?'active':''}" onclick="setBillingFilter('cashless')">Ewidencja bezrachunkowa</button>
+        <button type="button" class="chip ${bf==='unpaid'?'active':''}" onclick="setBillingFilter('unpaid')">Nieopłacone</button>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      ${cardsHtml}
+    </div>`;
+}
+
 function renderStagePlaceholder(title, desc, nextStageText) {
   return `
     <div class="card">
@@ -1455,8 +1699,8 @@ function renderAll() {
     subEl.textContent = `Etap 1 · Grafik · ${monthLabelPL(appState.year, appState.month)}`;
     root.innerHTML = renderScheduleView();
   } else if (appState.activeTab === 'billing') {
-    subEl.textContent = 'Etap 2 · Rozliczenia miesięczne i WhatsApp';
-    root.innerHTML = renderStagePlaceholder('Rozliczenia miesięczne i kwitek WhatsApp', 'Automatyczne podliczanie zajęć × stawka, formułki KSeF i bezrachunkowe.', 'Etap 2');
+    subEl.textContent = `Etap 2 · Rozliczenia · ${monthLabelPL(appState.year, appState.month)}`;
+    root.innerHTML = renderBillingView();
   } else if (appState.activeTab === 'finances') {
     subEl.textContent = 'Etap 3 · Finanse JDG i próg 32%';
     root.innerHTML = renderStagePlaceholder('Finanse JDG i symulator progu 32%', 'Przychody, koszty oraz prognoza progu 120 000 zł na bazie zafakturowanych miesięcy.', 'Etap 3');
@@ -1493,7 +1737,7 @@ function exportBackup() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `fore-szkola-etap1-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `foremant-etap2-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(url);
   showToast('Pobrano kopię JSON');
@@ -1606,4 +1850,4 @@ function fbLogin() {
 })();
 </script>
 </body>
-  </html>
+</html>
