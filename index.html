@@ -4117,28 +4117,6 @@ if (!appState.conSearch) appState.conSearch = '';
 if (!appState.conPickedId) appState.conPickedId = '';
 if (!appState.histPersonFilter) appState.histPersonFilter = '';
 
-let _conSearchFocusRestore = false;
-
-function onConSearchInput(val) {
-  appState.conSearch = val || '';
-  if (!appState.conSearch.trim()) {
-    appState.conPickedId = '';
-  }
-  _conSearchFocusRestore = true;
-  saveState();
-  renderAll();
-}
-
-function pickSearchedContractor(id) {
-  appState.conPickedId = (appState.conPickedId === id) ? '' : id;
-  saveState();
-  renderAll();
-  setTimeout(() => {
-    const el = document.getElementById('conCard_' + id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, 40);
-}
-
 function onHistPersonChange(val) {
   appState.histPersonFilter = val || '';
   saveState();
@@ -4190,6 +4168,129 @@ function matchesContractorQuery(item, query) {
   const given = parts.length >= 2 ? parts.slice(0, -1).join(' ') : (parts[0] || '');
   const hay = [item.name, surname, given, item.company].filter(Boolean).map(stripDiacritics).join(' | ');
   return hay.includes(nQ);
+}
+
+function getOrderedContractorsForFilter(cf) {
+  const indRows = appState.students.map(st => ({
+    id: st.id,
+    kind: 'individual',
+    name: st.fullName,
+    company: '',
+    rateLabel: fmtPLN(st.fee),
+    timeLabel: `${st.duration}'`,
+    lessonBadge: st.isPair ? 'Indywidualne · Para' : 'Indywidualne',
+    billingType: st.billingType || 'invoice',
+    extraInfo: st.isPair ? 'Duet' : ''
+  })).sort((a, b) => getSurnameSortKey(a).localeCompare(getSurnameSortKey(b), 'pl', { sensitivity: 'base' }));
+
+  const grpRows = appState.groups.map(g => {
+    const gData = ensureGroupMonthData(g.id);
+    const hrs = Object.keys(gData).length;
+    const rate = Number(g.ratePerHour || 170);
+    return {
+      id: g.id,
+      kind: 'group',
+      name: g.name,
+      company: g.client || 'Profitroom',
+      rateLabel: fmtPLN(rate),
+      timeLabel: "60'",
+      lessonBadge: 'Grupowe',
+      billingType: g.billingType || 'invoice',
+      extraInfo: `Firma: ${g.client || 'Profitroom'} · ${hrs}h = ${fmtPLN(hrs * rate)}`
+    };
+  }).sort((a, b) => getCompanySortKey(a).localeCompare(getCompanySortKey(b), 'pl', { sensitivity: 'base' }));
+
+  const orderedCon = cf === 'group'
+    ? grpRows
+    : (cf === 'individual'
+      ? indRows
+      : [...indRows, ...grpRows]);
+
+  const typeFiltered = orderedCon.filter(x => {
+    if (cf === 'invoice') return x.billingType === 'invoice';
+    if (cf === 'cashless') return x.billingType !== 'invoice';
+    return true;
+  });
+
+  return { indRows, grpRows, typeFiltered };
+}
+
+function updateContractorsSearchDomOnly() {
+  const pickWrap = document.getElementById('conPickStripWrap');
+  const cardsWrap = document.getElementById('conCardsListWrap');
+  if (!pickWrap || !cardsWrap) {
+    renderAll();
+    return;
+  }
+
+  const cf = appState.conFilter || 'all';
+  const q = appState.conSearch || '';
+  const pickedId = appState.conPickedId || '';
+  const { typeFiltered } = getOrderedContractorsForFilter(cf);
+
+  const matched = q.trim()
+    ? typeFiltered.filter(x => matchesContractorQuery(x, q))
+    : typeFiltered;
+
+  const finalList = pickedId
+    ? matched.filter(x => x.id === pickedId)
+    : matched;
+
+  pickWrap.innerHTML = (q.trim() && matched.length)
+    ? `<div class="con-pick-strip">
+        <span class="card-sub" style="font-weight:800;">Dopasowani (${matched.length}):</span>
+        ${matched.slice(0, 8).map(m => `
+          <button type="button" class="con-pick-pill ${pickedId === m.id ? 'selected' : ''}" onclick="pickSearchedContractor('${m.id}')">
+            ${esc(m.name)}${m.company ? ` · ${esc(m.company)}` : ''}
+          </button>
+        `).join('')}
+        ${pickedId ? `<button type="button" class="btn btn-soft btn-sm" onclick="pickSearchedContractor('${pickedId}')">Pokaż wszystkie dopasowania</button>` : ''}
+      </div>`
+    : '';
+
+  cardsWrap.innerHTML = finalList.length ? finalList.map(c => {
+    const isHl = !!(q.trim() || pickedId === c.id);
+    return `
+    <div class="con-card ${isHl ? 'matched' : ''}" id="conCard_${c.id}">
+      <div class="con-grid-head">
+        <span>Imię i nazwisko / Firma</span>
+        <span style="text-align:center;">Stawka</span>
+        <span style="text-align:center;">Czas</span>
+      </div>
+      <div class="con-grid-row">
+        <div class="con-col-name">${highlightMatchText(c.name, q)}</div>
+        <div class="con-col-rate num">${esc(c.rateLabel)}</div>
+        <div class="con-col-time num">${esc(c.timeLabel)}</div>
+      </div>
+      <div class="con-badges-row">
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+          <span class="badge ${c.kind === 'group' ? 'b-pair' : 'b-inv'}">${esc(c.lessonBadge)}</span>
+          <span class="badge ${c.billingType === 'invoice' ? 'b-inv' : 'b-cash'}">${c.billingType === 'invoice' ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
+          ${c.extraInfo ? `<span class="card-sub num">${highlightMatchText(c.extraInfo, q)}</span>` : ''}
+        </div>
+        <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('${c.kind}', '${c.id}')">Edytuj</button>
+      </div>
+    </div>`;
+  }).join('') : '<div class="card empty-state">Brak kontrahentów spełniających kryteria</div>';
+}
+
+function onConSearchInput(val) {
+  appState.conSearch = val || '';
+  if (!appState.conSearch.trim()) {
+    appState.conPickedId = '';
+  }
+  saveState();
+  updateContractorsSearchDomOnly();
+}
+
+function pickSearchedContractor(id) {
+  appState.conPickedId = (appState.conPickedId === id) ? '' : id;
+  saveState();
+  updateContractorsSearchDomOnly();
+  setTimeout(() => {
+    const el = document.getElementById('conCard_' + id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 40);
 }
 
 /* Historia: wybór osoby lub grupy + data po prawej dla dnia/tygodnia/miesiąca */
@@ -4378,53 +4479,11 @@ renderHistoryView = function() {
     </div>`;
 };
 
-/* Kontrahenci: sortowanie po nazwisku (indywidualni) i nazwie firmy (grupowe),
-   a przy "Wszyscy" firmy / grupy lądują na końcu listy */
 renderContractorsView = function() {
   const cf = appState.conFilter || 'all';
   const q = appState.conSearch || '';
   const pickedId = appState.conPickedId || '';
-
-  const indRows = appState.students.map(st => ({
-    id: st.id,
-    kind: 'individual',
-    name: st.fullName,
-    company: '',
-    rateLabel: fmtPLN(st.fee),
-    timeLabel: `${st.duration}'`,
-    lessonBadge: st.isPair ? 'Indywidualne · Para' : 'Indywidualne',
-    billingType: st.billingType || 'invoice',
-    extraInfo: st.isPair ? 'Duet' : ''
-  })).sort((a, b) => getSurnameSortKey(a).localeCompare(getSurnameSortKey(b), 'pl'));
-
-  const grpRows = appState.groups.map(g => {
-    const gData = ensureGroupMonthData(g.id);
-    const hrs = Object.keys(gData).length;
-    const rate = Number(g.ratePerHour || 170);
-    return {
-      id: g.id,
-      kind: 'group',
-      name: g.name,
-      company: g.client || 'Profitroom',
-      rateLabel: fmtPLN(rate),
-      timeLabel: "60'",
-      lessonBadge: 'Grupowe',
-      billingType: g.billingType || 'invoice',
-      extraInfo: `Firma: ${g.client || 'Profitroom'} · ${hrs}h = ${fmtPLN(hrs * rate)}`
-    };
-  }).sort((a, b) => getCompanySortKey(a).localeCompare(getCompanySortKey(b), 'pl'));
-
-  const orderedCon = cf === 'group'
-    ? grpRows
-    : (cf === 'individual'
-      ? indRows
-      : [...indRows, ...grpRows]);
-
-  const typeFiltered = orderedCon.filter(x => {
-    if (cf === 'invoice') return x.billingType === 'invoice';
-    if (cf === 'cashless') return x.billingType !== 'invoice';
-    return true;
-  });
+  const { indRows, grpRows, typeFiltered } = getOrderedContractorsForFilter(cf);
 
   const matched = q.trim()
     ? typeFiltered.filter(x => matchesContractorQuery(x, q))
@@ -4434,7 +4493,7 @@ renderContractorsView = function() {
     ? matched.filter(x => x.id === pickedId)
     : matched;
 
-  const quickPickHtml = (q.trim() && matched.length)
+  const quickPickInner = (q.trim() && matched.length)
     ? `<div class="con-pick-strip">
         <span class="card-sub" style="font-weight:800;">Dopasowani (${matched.length}):</span>
         ${matched.slice(0, 8).map(m => `
@@ -4446,7 +4505,7 @@ renderContractorsView = function() {
       </div>`
     : '';
 
-  const cardsHtml = finalList.length ? finalList.map(c => {
+  const cardsInner = finalList.length ? finalList.map(c => {
     const isHl = !!(q.trim() || pickedId === c.id);
     return `
     <div class="con-card ${isHl ? 'matched' : ''}" id="conCard_${c.id}">
@@ -4473,12 +4532,12 @@ renderContractorsView = function() {
 
   const totalCount = indRows.length + grpRows.length;
 
-  const outHtml = `
+  return `
     <div class="card">
       <div class="card-head">
         <div>
           <div class="card-title">Kontrahenci</div>
-          <div class="card-sub">Sortowane po nazwisku / nazwie firmy · zmiany aktualizują pozostałe widoki</div>
+          <div class="card-sub">Sortowane alfabetycznie po nazwisku · zmiany aktualizują pozostałe widoki</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('group', '', 'invoice')">+ Grupa</button>
@@ -4493,30 +4552,15 @@ renderContractorsView = function() {
         <button type="button" class="chip ${cf==='cashless'?'active':''}" onclick="setConFilter('cashless')">Ewidencja bezrachunkowa</button>
       </div>
       <div class="con-search-box">
-        <input type="text" id="conSearchInput" class="con-search-input" value="${esc(q)}" oninput="onConSearchInput(this.value)" placeholder="Wpisz pierwsze litery nazwiska, imienia lub firmy..." autocomplete="off" />
+        <input type="text" id="conSearchInput" class="con-search-input" value="${esc(q)}" oninput="onConSearchInput(this.value)" placeholder="Wpisz pierwsze litery nazwiska, imienia lub firmy..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
       </div>
-      ${quickPickHtml}
+      <div id="conPickStripWrap">${quickPickInner}</div>
     </div>
-    <div style="display:flex;flex-direction:column;gap:10px;">
-      ${cardsHtml}
+    <div id="conCardsListWrap" style="display:flex;flex-direction:column;gap:10px;">
+      ${cardsInner}
     </div>`;
-
-  if (_conSearchFocusRestore) {
-    _conSearchFocusRestore = false;
-    setTimeout(() => {
-      const inp = document.getElementById('conSearchInput');
-      if (inp) {
-        inp.focus();
-        const len = inp.value.length;
-        try { inp.setSelectionRange(len, len); } catch (e) {}
-      }
-    }, 15);
-  }
-
-  return outHtml;
 };
 
-/* Czysty renderAll obsługujący wszystkie zakładki (w tym 'contractors') */
 renderAll = function() {
   document.documentElement.setAttribute('data-theme', appState.theme);
   document.getElementById('topMonthLabel').textContent = monthLabelPL(appState.year, appState.month);
