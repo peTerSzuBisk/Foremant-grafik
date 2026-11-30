@@ -2083,8 +2083,7 @@ function canvasRoundRect(ctx, x, y, w, h, r) {
 }
 
 function wrapCanvasLines(ctx, text, maxW) {
-  const paragraphs = String(text || '').split('
-');
+  const paragraphs = String(text || '').split('\n');
   const lines = [];
   paragraphs.forEach(p => {
     if (!p.trim()) { lines.push(''); return; }
