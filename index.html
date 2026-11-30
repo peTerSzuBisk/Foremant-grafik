@@ -2487,22 +2487,34 @@ function generateSummaryJpg(itemId) {
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // English summary text (slightly smaller font for bank account in parentheses so it stays on one line)
+    // English summary text (smaller font for bank account in parentheses so all digits fit on one line)
     let ty = textBoxTop + 18;
     const baseTextFont = `500 22px ${fontFamily}`;
-    let acctFontSize = 15.5;
-          tctx.font = `600 ${acctFontSize}px ${fontFamily}`;
-          const maxAcctW = innerW - 56 - ctx.measureText(match[1]).width - ctx.measureText(match[3]).width - 8;
-          while (acctFontSize > 11.5 && ctx.measureText(match[2]).width > maxAcctW) {
-            acctFontSize -= 0.5;
-            ctx.font = `600 ${acctFontSize}px ${fontFamily}`;
-          }
-          const acctFont = `600 ${acctFontSize}px ${fontFamily}`;
     textLines.forEach(line => {
       if (line) {
-        const match = line.match(/^(.*\()([^)]+)(\).*)$/);
+        const match = line.match(/^(.*\()([^)]+)(\..*)$/);
         if (match && /\d[\d\s]{10,}\d/.test(match[2])) {
           let xCur = pad + 28;
+          ctx.fillStyle = '#1f2e28';
+          ctx.font = baseTextFont;
+          const prefixTxt = match[1];
+          const acctTxt = match[2];
+          const suffixTxt = match[3];
+          ctx.fillText(prefixTxt, xCur, ty);
+          xCur += ctx.measureText(prefixTxt).width;
+
+          const suffixW = ctx.measureText(suffixTxt).width;
+          const availAcctW = Math.max(120, (pad + innerW - 28) - xCur - suffixW - 6);
+          let acctSize = 15.0;
+          ctx.font = `600 ${acctSize}px ${fontFamily}`;
+          while (acctSize > 11.0 && ctx.measureText(acctTxt).width > availAcctW) {
+            acctSize -= 0.5;
+            ctx.font = `600 ${acctSize}px ${fontFamily}`;
+          }
+          ctx.fillStyle = '#16261f';
+          ctx.fillText(acctTxt, xCur, ty);
+          xCur += ctx.measureText(acctTxt).width;
+
           ctx.fillStyle = '#1f2e28';
           ctx.font = baseTextFont;
           ctx.fillText(match[1], xCur, ty);
@@ -5253,12 +5265,27 @@ function downloadCashlessRegisterPdf() {
     showToast(`Pobrano PDF: EWIDENCJA SPRZEDAŻY BEZRACHUNKOWEJ - ${monthUpper}`);
   };
 
-  loadNunitoFontIfPossible().then(() => {
-    const img = new Image();
-    img.onload = () => renderCanvasAndSavePdf(img);
-    img.onerror = () => renderCanvasAndSavePdf(null);
-    img.src = FOREMANT_BRAND_LOGO_URI;
-  });
+  try {
+    loadNunitoFontIfPossible().then(() => {
+      try {
+        const img = new Image();
+        let done = false;
+        const finishOnce = (im) => {
+          if (done) return;
+          done = true;
+          renderCanvasAndSavePdf(im);
+        };
+        img.onload = () => finishOnce(img);
+        img.onerror = () => finishOnce(null);
+        img.src = FOREMANT_BRAND_LOGO_URI;
+        setTimeout(() => finishOnce(img.complete ? img : null), 400);
+      } catch (e) {
+        renderCanvasAndSavePdf(null);
+      }
+    });
+  } catch (e) {
+    renderCanvasAndSavePdf(null);
+  }
 }
 
 function onBillSearchInput(val) {
