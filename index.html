@@ -2490,9 +2490,9 @@ function generateSummaryJpg(itemId) {
     // English summary text (smaller font for bank account in parentheses so all digits fit on one line)
     let ty = textBoxTop + 18;
     const baseTextFont = `500 22px ${fontFamily}`;
-    textLines.forEach(line => {
+        textLines.forEach(line => {
       if (line) {
-        const match = line.match(/^(.*\()([^)]+)(\..*)$/);
+        const match = line.match(/^(.*?\()([^)]+)(\).*)$/);
         if (match && /\d[\d\s]{10,}\d/.test(match[2])) {
           let xCur = pad + 28;
           ctx.fillStyle = '#1f2e28';
@@ -2517,17 +2517,7 @@ function generateSummaryJpg(itemId) {
 
           ctx.fillStyle = '#1f2e28';
           ctx.font = baseTextFont;
-          ctx.fillText(match[1], xCur, ty);
-          xCur += ctx.measureText(match[1]).width;
-
-          ctx.fillStyle = '#16261f';
-          ctx.font = acctFont;
-          ctx.fillText(match[2], xCur, ty);
-          xCur += ctx.measureText(match[2]).width;
-
-          ctx.fillStyle = '#1f2e28';
-          ctx.font = baseTextFont;
-          ctx.fillText(match[3], xCur, ty);
+          ctx.fillText(suffixTxt, xCur, ty);
         } else {
           ctx.fillStyle = '#1f2e28';
           ctx.font = baseTextFont;
@@ -5020,6 +5010,40 @@ function loadNunitoFontIfPossible() {
     ]),
     new Promise(res => setTimeout(res, 600))
   ]).catch(() => {});
+}
+
+function getCashlessBillingRowsForMonth() {
+  ensureGroupCompaniesState();
+  const ym = currentYM();
+  const activeStudents = getActiveStudents();
+  const rows = [];
+
+  activeStudents.forEach(st => {
+    if (st.billingType === 'invoice') return;
+    const arr = ensureStudentSlots(st.id);
+    const activeSlots = arr.filter(x => x.status === 'present' || x.status === 'late');
+    const count = activeSlots.length;
+    const total = count * Number(st.fee || 0);
+    if (total <= 0) return;
+    const datesText = activeSlots
+      .map(sl => {
+        const iso = slotToISO(sl, ym);
+        return iso ? fmtDateFull(iso) : (sl.day ? `${sl.day}.${String(appState.month + 1).padStart(2, '0')}.${appState.year}` : '');
+      })
+      .filter(Boolean)
+      .join(', ');
+
+    rows.push({
+      id: st.id,
+      name: st.fullName,
+      sortKey: getSurnameSortKey(st.fullName),
+      datesText,
+      amount: total
+    });
+  });
+
+  rows.sort((a, b) => a.sortKey.localeCompare(b.sortKey, 'pl', { sensitivity: 'base' }));
+  return rows;
 }
 
 function downloadCashlessRegisterPdf() {
