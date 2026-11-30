@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl" data-theme="light-coral">
+<html lang="pl" data-theme="light-sage">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -149,14 +149,14 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 14px;
-    background: var(--glass-strong);
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.96);
     border: 1px solid var(--border);
     box-shadow: var(--shadow);
-    color: var(--text);
+    overflow: hidden;
     flex-shrink: 0;
   }
-  .fore-logo-mark svg { display: block; width: 100%; height: 100%; }
+  .fore-logo-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
 
   .topbar {
     position: sticky; top: 0; z-index: 40;
@@ -167,7 +167,7 @@
   }
   .topbar-inner { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .brand-title { font-size: 14.5px; font-weight: 900; letter-spacing: -0.01em; white-space: nowrap; }
+  .brand-title { font-size: 16px; font-weight: 900; letter-spacing: 0.02em; white-space: nowrap; }
   .brand-sub { font-size: 11px; color: var(--muted); font-weight: 600; }
   .top-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
 
@@ -197,17 +197,17 @@
     box-shadow: var(--shadow);
   }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
-  .card-title { font-size: 15.5px; font-weight: 900; letter-spacing: -0.01em; }
+  .card-title { font-size: 16px; font-weight: 900; letter-spacing: -0.01em; }
   .card-sub { font-size: 12px; color: var(--muted); }
 
   .seg-tabs {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
     background: var(--glass-input); border: 1px solid var(--border);
-    padding: 5px; border-radius: 16px; margin-bottom: 12px;
+    padding: 5px; border-radius: 16px; margin-bottom: 4px;
   }
   .seg-btn {
     border: none; background: transparent; color: var(--muted);
-    font-family: inherit; font-weight: 800; font-size: 13px; padding: 9px 10px; border-radius: 12px;
+    font-family: inherit; font-weight: 800; font-size: 13px; padding: 9px 8px; border-radius: 12px;
     cursor: pointer; transition: all 0.18s;
   }
   .seg-btn.active {
@@ -242,11 +242,26 @@
   .kpi-box strong { font-size: 17px; font-weight: 900; display: block; margin-top: 2px; }
   .text-ok { color: var(--ok); }
 
-  .section-divider {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    margin: 14px 0 9px; padding: 0 2px;
+  /* DUŻE, WYRAŹNE NAGŁÓWKI SEKCJI: NA FAKTURĘ / EWIDENCJA BEZRACHUNKOWA */
+  .section-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    margin: 18px 0 10px;
+    padding: 13px 16px;
+    border-radius: 18px;
+    background: var(--glass-strong);
+    border: 1.5px solid var(--border);
+    box-shadow: var(--shadow);
   }
-  .section-divider span { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); }
+  .section-banner-title {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 21px; font-weight: 900; letter-spacing: -0.02em; color: var(--text);
+  }
+  .section-banner-count {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 3px 11px; border-radius: 999px;
+    font-size: 13px; font-weight: 900;
+    background: var(--accent-soft); color: var(--accent);
+  }
 
   .ind-card {
     background: var(--glass-input); border: 1px solid var(--border);
@@ -255,17 +270,15 @@
     transition: border-color 0.15s;
   }
   .ind-card:hover { border-color: var(--accent); }
-  .ind-card.invoiced-done { opacity: 0.76; }
   .ind-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  .ind-name { font-size: 15px; font-weight: 900; }
-  .ind-name.struck { text-decoration: line-through; opacity: 0.65; }
-  
+  .ind-name { font-size: 15.5px; font-weight: 900; }
+
   .fee-inline-wrap { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
   .fee-edit-btn {
     border: 1px solid var(--border); background: var(--glass); color: var(--muted);
     width: 24px; height: 24px; border-radius: 7px; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
-    transition: all 0.14s; padding: 0;
+    transition: all 0.14s; padding: 0; flex-shrink: 0;
   }
   .fee-edit-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
   .fee-edit-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -275,7 +288,7 @@
     color: var(--text); font-family: inherit; font-size: 12.5px; font-weight: 800; outline: none;
   }
 
-  .ind-sub { font-size: 12px; color: var(--muted); margin-top: 2px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ind-sub { font-size: 12px; color: var(--muted); margin-top: 3px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
   .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; }
   .b-inv { background: var(--info-soft); color: var(--info); }
@@ -285,14 +298,14 @@
   .slots-grid-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .slots-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
     gap: 8px;
     flex: 1;
     min-width: 220px;
   }
   .slot-pair-cell {
     display: grid;
-    grid-template-columns: 44px 1fr;
+    grid-template-columns: auto 1fr;
     align-items: center;
     gap: 6px;
     padding: 6px 8px;
@@ -300,11 +313,14 @@
     background: var(--glass);
     border: 1px solid var(--border);
   }
+  .slot-date-box {
+    display: inline-flex; align-items: center; gap: 4px;
+  }
   .slot-day-btn {
     border: none; background: var(--accent-soft); color: var(--accent);
     font-family: inherit; font-size: 12px; font-weight: 900;
-    padding: 5px 4px; border-radius: 8px; cursor: pointer;
-    width: 100%; text-align: center; white-space: nowrap;
+    padding: 5px 7px; border-radius: 8px; cursor: pointer;
+    min-width: 44px; text-align: center; white-space: nowrap;
   }
   .slot-status-btn {
     border: 1px solid var(--border); background: var(--glass-input); color: var(--text);
@@ -319,7 +335,7 @@
 
   .slot-adj-group { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
   .step-btn {
-    width: 30px; height: 30px; border-radius: 9px;
+    width: 32px; height: 32px; border-radius: 10px;
     border: 1px solid var(--border); background: var(--glass); color: var(--text);
     font-size: 16px; font-weight: 900; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
@@ -332,13 +348,41 @@
     padding-top: 9px; border-top: 1px solid var(--border);
   }
 
-  .grp-dates-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .grp-date-chip {
-    border: 1px solid var(--border); background: var(--glass); color: var(--text);
-    font-family: inherit; font-size: 12px; font-weight: 800;
-    padding: 5px 10px; border-radius: 10px; cursor: pointer;
+  /* GRUPY: LISTA ROZWIJANA I TERMINY Z OŁÓWKIEM */
+  .grp-select-wrap {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   }
-  .grp-date-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .grp-select-big {
+    flex: 1; min-width: 220px;
+    padding: 12px 14px; border-radius: 14px;
+    border: 1.5px solid var(--accent);
+    background: var(--glass-strong); color: var(--text);
+    font-family: inherit; font-size: 14.5px; font-weight: 800; outline: none;
+    cursor: pointer;
+  }
+
+  .grp-dates-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .grp-date-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 5px 3px 9px; border-radius: 11px;
+    border: 1px solid var(--border); background: var(--glass);
+    transition: all 0.14s;
+  }
+  .grp-date-pill.active {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+  }
+  .grp-date-pill .grp-date-text {
+    border: none; background: transparent; color: inherit;
+    font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+    padding: 3px 2px;
+  }
+  .grp-date-pill .fee-edit-btn {
+    width: 22px; height: 22px; border-radius: 6px;
+    background: rgba(255,255,255,0.22); border-color: transparent; color: inherit;
+  }
+  .grp-date-pill:not(.active) .fee-edit-btn {
+    background: var(--glass-input); color: var(--muted); border-color: var(--border);
+  }
 
   .member-row {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -347,18 +391,55 @@
   }
   .member-name { font-size: 13.5px; font-weight: 800; min-width: 0; flex: 1; }
   .att-quick-btn {
-    height: 34px; min-width: 112px; padding: 0 10px; border-radius: 10px;
+    height: 36px; min-width: 132px; padding: 0 11px; border-radius: 10px;
     border: 1px solid var(--border); background: var(--glass-input); color: var(--text);
-    font-family: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex-shrink: 0;
+    font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; flex-shrink: 0;
   }
   .att-quick-btn.st-present { background: var(--ok-soft); color: var(--ok); border-color: rgba(22,163,74,0.35); }
   .att-quick-btn.st-absent { background: var(--danger-soft); color: var(--danger); border-color: rgba(220,38,38,0.35); }
   .att-quick-btn.st-special { background: var(--warn-soft); color: var(--warn); border-color: rgba(217,119,6,0.35); }
 
+  .att-picker-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+  }
+  @media (min-width: 480px) { .att-picker-grid { grid-template-columns: repeat(3, 1fr); } }
+  .att-pick-opt {
+    display: flex; align-items: center; gap: 8px;
+    padding: 11px 10px; border-radius: 13px;
+    border: 1.5px solid var(--border); background: var(--glass-input); color: var(--text);
+    font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; text-align: left;
+    transition: all 0.14s;
+  }
+  .att-pick-opt:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .att-pick-opt.active { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-soft); }
+
   .legend-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   @media (max-width: 620px) { .legend-grid { grid-template-columns: repeat(2, 1fr); } }
-  
+  .legend-pill {
+    display: flex; align-items: center; gap: 7px;
+    padding: 7px 9px; border-radius: 11px;
+    background: var(--glass-input); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 700;
+  }
+
+  /* HISTORIA GRAFIKU I ZAROBKÓW */
+  .hist-day-card {
+    background: var(--glass-input); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .hist-day-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  .hist-item-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 10px; border-radius: 12px;
+    background: var(--glass); border: 1px solid var(--border);
+  }
+
+  /* ROZLICZENIA */
   .bill-card {
     background: var(--glass-input); border: 1px solid var(--border);
     border-radius: var(--radius); padding: 14px;
@@ -374,7 +455,6 @@
   }
   .toggle-pill.on-ok { background: var(--ok-soft); color: var(--ok); border-color: rgba(22,163,74,0.35); }
   .toggle-pill.on-info { background: var(--info-soft); color: var(--info); border-color: rgba(37,99,235,0.35); }
-  .toggle-pill.on-warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(217,119,6,0.35); }
 
   .receipt-box {
     background: var(--glass); border: 1px solid var(--border);
@@ -383,13 +463,6 @@
     color: var(--text);
   }
   .receipt-actions { display: flex; gap: 7px; flex-wrap: wrap; justify-content: flex-end; }
-
-  .legend-pill {
-    display: flex; align-items: center; gap: 7px;
-    padding: 7px 9px; border-radius: 11px;
-    background: var(--glass-input); border: 1px solid var(--border);
-    font-size: 12px; font-weight: 700;
-  }
 
   .btn {
     border: none; border-radius: 13px; padding: 10px 14px;
@@ -493,10 +566,10 @@
 <div class="auth-overlay hidden" id="authOverlay">
   <div class="auth-card">
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
-      <div class="fore-logo-mark" style="width:52px;height:52px;padding:6px;" id="authForeLogo"></div>
+      <div class="fore-logo-mark" style="width:52px;height:52px;padding:5px;" id="authForeLogo"></div>
       <div>
-        <div style="font-size:17px;font-weight:900;">FOREMANT</div>
-        <div class="card-sub">Logowanie do chmury (opcjonalne)</div>
+        <div style="font-size:18px;font-weight:900;letter-spacing:0.02em;">FOREMANT</div>
+        <div class="card-sub">Logowanie do chmury (synchronizacja na żywo)</div>
       </div>
     </div>
     <div class="auth-err" id="authError"></div>
@@ -516,10 +589,10 @@
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand">
-      <div class="fore-logo-mark" style="width:40px;height:40px;padding:5px;" id="topForeLogo"></div>
+      <div class="fore-logo-mark" style="width:42px;height:42px;padding:4px;" id="topForeLogo"></div>
       <div>
         <div class="brand-title">FOREMANT</div>
-        <div class="brand-sub" id="topbarSub">Etap 1 · Grafik lekcji</div>
+        <div class="brand-sub" id="topbarSub">Grafik lekcji</div>
       </div>
     </div>
     <div class="top-actions">
@@ -604,8 +677,8 @@
       <div class="field">
         <label>Typ zajęć</label>
         <select class="input" id="stIsPair">
-          <option value="0">Indywidualne (1 osoba)</option>
-          <option value="1">Para / duet (np. 75 + 75 zł)</option>
+          <option value="0">Indywidualne</option>
+          <option value="1">Para / duet</option>
         </select>
       </div>
       <div class="field">
@@ -618,6 +691,44 @@
       <button type="button" class="btn btn-soft" onclick="closeModal('modalStudent')">Anuluj</button>
       <button type="button" class="btn btn-primary" style="flex:1;" onclick="saveStudent()">Zapisz</button>
     </div>
+  </div>
+</div>
+
+<!-- MODAL: EDYCJA DATY ZAJĘĆ (INDYWIDUALNE I GRUPOWE) -->
+<div class="modal-bg" id="modalDateEdit" onclick="bgClose(event,'modalDateEdit')">
+  <div class="modal" style="max-width:390px;">
+    <div class="modal-head">
+      <div class="modal-title" id="dateEditTitle">Zmień datę zajęć</div>
+      <button type="button" class="close-x" onclick="closeModal('modalDateEdit')">&times;</button>
+    </div>
+    <div class="card-sub" id="dateEditSub" style="margin-bottom:12px;">Wybierz dokładną datę z kalendarza.</div>
+    <div class="field">
+      <label>Data zajęć</label>
+      <input type="date" class="input" id="dateEditInput" />
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;">
+      <button type="button" class="chip" onclick="setDateEditOffset(0)">Dzisiaj</button>
+      <button type="button" class="chip" onclick="setDateEditOffset(-1)">Wczoraj</button>
+      <button type="button" class="chip" onclick="setDateEditOffset(-2)">2 dni temu</button>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-soft" onclick="closeModal('modalDateEdit')">Anuluj</button>
+      <button type="button" class="btn btn-primary" style="flex:1;" onclick="confirmDateEdit()">Zapisz datę</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: WYBÓR STATUSU Z LEGENDY W GRUPIE -->
+<div class="modal-bg" id="modalAttPicker" onclick="bgClose(event,'modalAttPicker')">
+  <div class="modal" style="max-width:460px;">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="attPickerTitle">Wybierz status obecności</div>
+        <div class="card-sub" id="attPickerSub">Kliknij status z legendy</div>
+      </div>
+      <button type="button" class="close-x" onclick="closeModal('modalAttPicker')">&times;</button>
+    </div>
+    <div class="att-picker-grid" id="attPickerGrid"></div>
   </div>
 </div>
 
@@ -702,7 +813,7 @@
       <div class="modal-title">Synchronizacja w chmurze</div>
       <button type="button" class="close-x" onclick="closeModal('modalCloud')">&times;</button>
     </div>
-    <div class="card-sub" id="cloudStatusDesc" style="margin-bottom:12px;font-size:13px;">Dane zapisują się w pamięci urządzenia oraz w osobnej kolekcji firmy Mateusza.</div>
+    <div class="card-sub" id="cloudStatusDesc" style="margin-bottom:12px;font-size:13px;">Dane synchronizują się w osobnym dokumencie firmowym FOREMANT w chmurze Firebase (nie mieszają się z domowym Organizerem).</div>
     <div class="modal-actions">
       <button type="button" class="btn btn-soft" style="flex:1;" onclick="closeModal('modalCloud'); document.getElementById('authOverlay').classList.remove('hidden');">Zaloguj konto Firebase</button>
       <button type="button" class="btn btn-primary" style="flex:1;" onclick="closeModal('modalCloud')">Zamknij</button>
@@ -711,9 +822,11 @@
 </div>
 
 <script>
-const FORE_LOGO_SVG = `<svg viewBox="0 0 220 120" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="foreBrandGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1b4852" /><stop offset="100%" stop-color="#5c7682" /></linearGradient></defs><path d="M22 14 C34 10 46 8 56 4 L56 58 L39 58 L39 24 C34 25 28 24 22 14 Z" fill="url(#foreBrandGrad)"/><path d="M39 64 L56 64 L56 108 L39 108 Z" fill="url(#foreBrandGrad)"/><path d="M72 34 A36 36 0 1 1 72 86 A36 36 0 1 1 72 34 Z M72 48 A22 22 0 1 0 72 72 A22 22 0 1 0 72 48 Z" fill="url(#foreBrandGrad)" fill-rule="evenodd"/><path d="M108 32 C122 36 134 42 144 50 L144 108 L128 108 L128 56 C121 50 114 46 108 45 Z" fill="url(#foreBrandGrad)"/><path d="M168 32 A36 36 0 1 1 144 88 L156 77 A22 22 0 1 0 168 46 Z" fill="url(#foreBrandGrad)"/><rect x="168" y="61" width="38" height="11" rx="2" fill="url(#foreBrandGrad)"/></svg>`;
+const FORE_LOGO_IMG = `<img src="data:image/png;base64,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" alt="FOREMANT" />`;
 
 const STORAGE_KEY = 'fore_school_v1_etap1';
+const MATEUSZ_ACCOUNT = '44 1140 2004 0000 3902 8042 2250';
+const PENCIL_SVG = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
 
 const THEMES = {
   light: [
@@ -752,37 +865,72 @@ const IND_STATUS_CYCLE = [
   { code: 'empty', label: 'Empty', cls: 'empty' }
 ];
 
+function toISODate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function todayISO(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return toISODate(d);
+}
+
+function fmtDateShort(iso) {
+  if (!iso || !iso.includes('-')) return '';
+  const [, m, d] = iso.split('-');
+  return `${d}.${m}`;
+}
+
+function fmtDateFull(iso) {
+  if (!iso || !iso.includes('-')) return '';
+  const [y, m, d] = iso.split('-');
+  return `${d}.${m}.${y}`;
+}
+
+function weekdayPL(iso) {
+  if (!iso || !iso.includes('-')) return '';
+  const [y, m, d] = iso.split('-').map(Number);
+  const names = ['Niedziela','Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota'];
+  return names[new Date(y, m - 1, d).getDay()];
+}
+
 function defaultSeedState() {
   return {
-    theme: 'light-coral',
+    theme: 'light-sage',
     activeTab: 'schedule',
     scheduleSubTab: 'individual',
+    billingFilter: 'all',
     selectedGroupId: 'grp_1',
     selectedGroupDate: '2026-11-03',
     year: 2026,
-    month: 10, // Listopad
+    month: 10,
+    histMode: 'week',
+    histAnchor: todayISO(0),
+    histCustomFrom: todayISO(-14),
+    histCustomTo: todayISO(0),
+    histType: 'all',
     students: [
-      { id: 'st_jagoda', groupName: 'Jagoda', fullName: 'Jagoda Sibińska', fee: 100, duration: 45, billingType: 'cashless', isPair: false, invoiced: false },
-      { id: 'st_gosia', groupName: 'Gosia', fullName: 'Małgorzata Schalotte-Dudek', fee: 170, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
-      { id: 'st_feliks', groupName: 'Feliks', fullName: 'Feliks Pawlik', fee: 150, duration: 60, billingType: 'cashless', isPair: false, invoiced: false },
-      { id: 'st_szymon', groupName: 'Szymon', fullName: 'Szymon Pinczew.', fee: 150, duration: 60, billingType: 'cashless', isPair: false, invoiced: true },
-      { id: 'st_piotr', groupName: 'Piotr', fullName: 'Piotr Sz-B', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
-      { id: 'st_alicja', groupName: 'Alicja', fullName: 'Alicja Matecka', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
-      { id: 'st_columbia', groupName: 'Columbia Express', fullName: 'Marysia Konturek & Kasia Sobieraj', fee: 150, duration: 60, billingType: 'cashless', isPair: true, invoiced: true },
-      { id: 'st_rafal_es', groupName: 'Rafał ES', fullName: 'Rafał Satyga', fee: 100, duration: 60, billingType: 'cashless', isPair: false, invoiced: true },
-      { id: 'st_kacper', groupName: 'Kacper', fullName: 'Kacper Szynalski', fee: 150, duration: 60, billingType: 'cashless', isPair: false, invoiced: false },
-      { id: 'st_mateusz_d', groupName: 'Mateusz', fullName: 'Mateusz Dezor', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
-      { id: 'st_marek', groupName: 'Marek', fullName: 'Marek Kaczmarek', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
-      { id: 'st_anna_adrian', groupName: 'Anna & Adrian ES', fullName: 'Anna & Adrian Adamiak', fee: 100, duration: 60, billingType: 'invoice', isPair: true, invoiced: false },
-      { id: 'st_michal', groupName: 'Michał', fullName: 'Michał Jakobsze', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
-      { id: 'st_joanna', groupName: 'Joanna', fullName: 'Joanna Koszuta', fee: 150, duration: 60, billingType: 'cashless', isPair: false, invoiced: false },
-      { id: 'st_tomasz', groupName: 'Tomasz', fullName: 'Tomasz Sobański', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
-      { id: 'st_dariusz', groupName: 'Dariusz', fullName: 'Dariusz Patrzykąt', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
-      { id: 'st_rafal_en', groupName: 'Rafał EN', fullName: 'Rafał Satyga', fee: 150, duration: 60, billingType: 'cashless', isPair: false, invoiced: true },
-      { id: 'st_dominik', groupName: 'Dominik', fullName: 'Dominik Antkowiak', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
-      { id: 'st_witold', groupName: 'Witold', fullName: 'Witold Płowiec', fee: 150, duration: 60, billingType: 'cashless', isPair: false, invoiced: false },
-      { id: 'st_lukasz', groupName: 'Łukasz', fullName: 'Łukasz Sowiński', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false },
-      { id: 'st_mateusz_l', groupName: 'Mateusz', fullName: 'Mateusz Lembicz', fee: 150, duration: 60, billingType: 'invoice', isPair: false, invoiced: false }
+      { id: 'st_jagoda', groupName: 'Jagoda', fullName: 'Jagoda Sibińska', recipientName: 'Jagoda', fee: 100, duration: 45, billingType: 'cashless', isPair: false },
+      { id: 'st_gosia', groupName: 'Gosia', fullName: 'Małgorzata Schalotte-Dudek', recipientName: 'Gosia', fee: 170, duration: 60, billingType: 'invoice', isPair: false },
+      { id: 'st_feliks', groupName: 'Feliks', fullName: 'Feliks Pawlik', recipientName: 'Patrycja Pawlik', fee: 150, duration: 60, billingType: 'cashless', isPair: false },
+      { id: 'st_szymon', groupName: 'Szymon', fullName: 'Szymon Pinczew.', recipientName: 'Szymon', fee: 150, duration: 60, billingType: 'cashless', isPair: false },
+      { id: 'st_piotr', groupName: 'Piotr', fullName: 'Piotr Sz-B', recipientName: 'Piotr', fee: 150, duration: 60, billingType: 'invoice', isPair: false },
+      { id: 'st_alicja', groupName: 'Alicja', fullName: 'Alicja Matecka', recipientName: 'Alicja', fee: 150, duration: 60, billingType: 'invoice', isPair: false },
+      { id: 'st_columbia', groupName: 'Columbia Express', fullName: 'Marysia Konturek & Kasia Sobieraj', recipientName: 'Maria i Kasia', fee: 150, duration: 60, billingType: 'cashless', isPair: true },
+      { id: 'st_rafal_es', groupName: 'Rafał ES', fullName: 'Rafał Satyga', recipientName: 'Rafał', fee: 100, duration: 60, billingType: 'cashless', isPair: false },
+      { id: 'st_kacper', groupName: 'Kacper', fullName: 'Kacper Szynalski', recipientName: 'Kacper', fee: 150, duration: 60, billingType: 'cashless', isPair: false },
+      { id: 'st_mateusz_d', groupName: 'Mateusz', fullName: 'Mateusz Dezor', recipientName: 'Mateusz', fee: 150, duration: 60, billingType: 'invoice', isPair: false },
+      { id: 'st_marek', groupName: 'Marek', fullName: 'Marek Kaczmarek', recipientName: 'Marek', fee: 150, duration: 60, billingType: 'invoice', isPair: false },
+      { id: 'st_anna_adrian', groupName: 'Anna & Adrian ES', fullName: 'Anna & Adrian Adamiak', recipientName: 'Anna i Adrian', fee: 100, duration: 60, billingType: 'invoice', isPair: true },
+      { id: 'st_michal', groupName: 'Michał', fullName: 'Michał Jakobsze', recipientName: 'Michał', fee: 150, duration: 60, billingType: 'invoice', isPair: false },
+      { id: 'st_joanna', groupName: 'Joanna', fullName: 'Joanna Koszuta', recipientName: 'Joanna', fee: 150, duration: 60, billingType: 'cashless', isPair: false },
+      { id: 'st_tomasz', groupName: 'Tomasz', fullName: 'Tomasz Sobański', recipientName: 'Tomasz', fee: 150, duration: 60, billingType: 'invoice', isPair: false },
+      { id: 'st_dariusz', groupName: 'Dariusz', fullName: 'Dariusz Patrzykąt', recipientName: 'Dariusz', fee: 150, duration: 60, billingType: 'invoice', isPair: false },
+      { id: 'st_rafal_en', groupName: 'Rafał EN', fullName: 'Rafał Satyga', recipientName: 'Rafał', fee: 150, duration: 60, billingType: 'cashless', isPair: false },
+      { id: 'st_dominik', groupName: 'Dominik', fullName: 'Dominik Antkowiak', recipientName: 'Dominik', fee: 150, duration: 60, billingType: 'invoice', isPair: false },
+      { id: 'st_witold', groupName: 'Witold', fullName: 'Witold Płowiec', recipientName: 'Witold', fee: 150, duration: 60, billingType: 'cashless', isPair: false },
+      { id: 'st_lukasz', groupName: 'Łukasz', fullName: 'Łukasz Sowiński', recipientName: 'Łukasz', fee: 150, duration: 60, billingType: 'invoice', isPair: false },
+      { id: 'st_mateusz_l', groupName: 'Mateusz', fullName: 'Mateusz Lembicz', recipientName: 'Mateusz', fee: 150, duration: 60, billingType: 'invoice', isPair: false }
     ],
     slotsByMonth: {
       '2026-11': {
@@ -835,16 +983,23 @@ function defaultSeedState() {
           '2026-11-27': { 'Mariusz Główka': 'present', 'Rafał Nater': 'present', 'Katarzyna Przybyłek': 'vacation', 'Barbara Niestój': 'l4', 'Magdalena Marcisz': 'absent' }
         }
       }
-    }
+    },
+    billingFlagsByMonth: {}
   };
 }
 
 let appState = loadState();
+let inlineEditState = { studentId: null, groupId: null };
+let dateEditCtx = null;
+let attPickerCtx = null;
 
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return { ...defaultSeedState(), ...JSON.parse(raw) };
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return { ...defaultSeedState(), ...parsed };
+    }
   } catch (e) {}
   const s = defaultSeedState();
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e) {}
@@ -853,7 +1008,7 @@ function loadState() {
 
 function saveState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
-  if (typeof fbPushNow === 'function' && fbUser) fbPushNow();
+  fbSchedulePush();
 }
 
 function uid(prefix) { return prefix + '_' + Math.random().toString(36).slice(2, 9); }
@@ -866,6 +1021,11 @@ function currentYM() {
 
 function monthLabelPL(year, month) {
   const names = ['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+  return `${names[month]} ${year}`;
+}
+
+function monthLabelEN(year, month) {
+  const names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   return `${names[month]} ${year}`;
 }
 
@@ -907,26 +1067,34 @@ function setScheduleSubTab(sub) {
   renderAll();
 }
 
+/* SLOTS INDYWIDUALNE - BIEŻĄCA DATA PRZY '+' I EDYCJA OŁÓWKIEM */
+function slotToISO(slot, ymStr) {
+  if (slot && slot.date && /^\d{4}-\d{2}-\d{2}$/.test(slot.date)) return slot.date;
+  if (slot && slot.day) {
+    return `${ymStr}-${String(slot.day).padStart(2, '0')}`;
+  }
+  return '';
+}
+
 function ensureStudentSlots(stId) {
   const ym = currentYM();
   if (!appState.slotsByMonth[ym]) appState.slotsByMonth[ym] = {};
   if (!Array.isArray(appState.slotsByMonth[ym][stId])) {
     const st = appState.students.find(x => x.id === stId);
     const count = st && st.isPair ? 2 : 4;
-    appState.slotsByMonth[ym][stId] = Array.from({ length: count }, () => ({ day: null, status: 'empty' }));
+    appState.slotsByMonth[ym][stId] = Array.from({ length: count }, () => ({ day: null, date: '', status: 'empty' }));
   }
   return appState.slotsByMonth[ym][stId];
 }
 
 function addStudentSlot(stId) {
   const arr = ensureStudentSlots(stId);
-  const daysInM = new Date(appState.year, appState.month + 1, 0).getDate();
-  const lastDay = [...arr].reverse().find(x => x.day)?.day || 1;
-  const nextDay = Math.min(daysInM, lastDay + 7);
-  arr.push({ day: nextDay, status: 'present' });
+  const nowIso = todayISO(0);
+  const todayDay = new Date().getDate();
+  arr.push({ day: todayDay, date: nowIso, status: 'present' });
   saveState();
   renderAll();
-  showToast('Dodano kolejny termin');
+  showToast(`Dodano dzisiejszą datę (${fmtDateShort(nowIso)})`);
 }
 
 function removeStudentSlot(stId) {
@@ -938,18 +1106,6 @@ function removeStudentSlot(stId) {
   showToast('Usunięto ostatnie pole');
 }
 
-function cycleStudentSlotDay(stId, idx) {
-  const arr = ensureStudentSlots(stId);
-  const slot = arr[idx];
-  if (!slot) return;
-  const daysInM = new Date(appState.year, appState.month + 1, 0).getDate();
-  if (!slot.day) slot.day = 1;
-  else if (slot.day >= daysInM) slot.day = null;
-  else slot.day += 1;
-  saveState();
-  renderAll();
-}
-
 function cycleStudentSlotStatus(stId, idx) {
   const arr = ensureStudentSlots(stId);
   const slot = arr[idx];
@@ -957,11 +1113,86 @@ function cycleStudentSlotStatus(stId, idx) {
   const curPos = IND_STATUS_CYCLE.findIndex(x => x.code === slot.status);
   const next = IND_STATUS_CYCLE[(curPos + 1) % IND_STATUS_CYCLE.length];
   slot.status = next.code;
-  if (next.code !== 'empty' && !slot.day) {
+  if (next.code !== 'empty' && !slot.day && !slot.date) {
+    const nowIso = todayISO(0);
+    slot.date = nowIso;
     slot.day = new Date().getDate();
   }
   saveState();
   renderAll();
+}
+
+function openStudentDateEdit(stId, idx) {
+  const arr = ensureStudentSlots(stId);
+  const slot = arr[idx];
+  if (!slot) return;
+  const st = appState.students.find(x => x.id === stId);
+  const ym = currentYM();
+  const curIso = slotToISO(slot, ym) || todayISO(0);
+  dateEditCtx = { kind: 'student', stId, idx };
+  document.getElementById('dateEditTitle').textContent = 'Zmień datę zajęć';
+  document.getElementById('dateEditSub').textContent = st ? `${st.groupName} · ${st.fullName}` : 'Wybierz dokładną datę';
+  document.getElementById('dateEditInput').value = curIso;
+  openModal('modalDateEdit');
+}
+
+function openGroupDateEdit(grpId, oldIso) {
+  const grp = appState.groups.find(x => x.id === grpId);
+  dateEditCtx = { kind: 'group', grpId, oldIso };
+  document.getElementById('dateEditTitle').textContent = 'Zmień datę terminu grupy';
+  document.getElementById('dateEditSub').textContent = grp ? grp.name : 'Wybierz dokładną datę';
+  document.getElementById('dateEditInput').value = oldIso || todayISO(0);
+  openModal('modalDateEdit');
+}
+
+function setDateEditOffset(offDays) {
+  document.getElementById('dateEditInput').value = todayISO(offDays);
+}
+
+function confirmDateEdit() {
+  const newIso = (document.getElementById('dateEditInput').value || '').trim();
+  if (!newIso || !/^\d{4}-\d{2}-\d{2}$/.test(newIso)) {
+    showToast('Wybierz poprawną datę');
+    return;
+  }
+  if (!dateEditCtx) return;
+
+  if (dateEditCtx.kind === 'student') {
+    const { stId, idx } = dateEditCtx;
+    const arr = ensureStudentSlots(stId);
+    const slot = arr[idx];
+    if (slot) {
+      slot.date = newIso;
+      slot.day = parseInt(newIso.slice(8, 10), 10);
+      if (slot.status === 'empty') slot.status = 'present';
+    }
+    saveState();
+    closeModal('modalDateEdit');
+    renderAll();
+    showToast(`Zapisano datę: ${fmtDateFull(newIso)}`);
+    return;
+  }
+
+  if (dateEditCtx.kind === 'group') {
+    const { grpId, oldIso } = dateEditCtx;
+    const gData = ensureGroupMonthData(grpId);
+    if (newIso === oldIso) {
+      closeModal('modalDateEdit');
+      return;
+    }
+    const existingAtt = gData[oldIso] ? { ...gData[oldIso] } : {};
+    if (gData[newIso]) {
+      showToast('Taki termin jest już zapisany w tej grupie');
+      return;
+    }
+    delete gData[oldIso];
+    gData[newIso] = existingAtt;
+    appState.selectedGroupDate = newIso;
+    saveState();
+    closeModal('modalDateEdit');
+    renderAll();
+    showToast(`Zmieniono termin na ${fmtDateFull(newIso)}`);
+  }
 }
 
 function calcStudentCountAndTotal(st) {
@@ -970,6 +1201,7 @@ function calcStudentCountAndTotal(st) {
   return { count: activeLessons, total: activeLessons * Number(st.fee || 0) };
 }
 
+/* CRUD UCZNIÓW INDYWIDUALNYCH */
 function openStudentModal(stId = '', defaultBilling = 'invoice') {
   document.getElementById('editStudentId').value = stId;
   if (stId) {
@@ -983,6 +1215,7 @@ function openStudentModal(stId = '', defaultBilling = 'invoice') {
     document.getElementById('stDuration').value = st.duration ?? 60;
     document.getElementById('stBillingType').value = st.billingType || 'invoice';
     document.getElementById('stIsPair').value = st.isPair ? '1' : '0';
+    document.getElementById('stRecipientName').value = st.recipientName || '';
   } else {
     document.getElementById('studentModalTitle').textContent = 'Nowy uczeń indywidualny';
     document.getElementById('btnDeleteStudent').style.display = 'none';
@@ -992,6 +1225,7 @@ function openStudentModal(stId = '', defaultBilling = 'invoice') {
     document.getElementById('stDuration').value = 60;
     document.getElementById('stBillingType').value = defaultBilling;
     document.getElementById('stIsPair').value = '0';
+    document.getElementById('stRecipientName').value = '';
   }
   openModal('modalStudent');
 }
@@ -1000,9 +1234,11 @@ function saveStudent() {
   const groupName = document.getElementById('stGroupName').value.trim();
   const fullName = document.getElementById('stFullName').value.trim();
   if (!groupName || !fullName) { showToast('Podaj nazwę oraz imię i nazwisko'); return; }
+  const recVal = (document.getElementById('stRecipientName').value || '').trim();
   const payload = {
     groupName,
     fullName,
+    recipientName: recVal || groupName,
     fee: parseFloat(document.getElementById('stFee').value) || 0,
     duration: parseInt(document.getElementById('stDuration').value, 10) || 60,
     billingType: document.getElementById('stBillingType').value,
@@ -1015,7 +1251,7 @@ function saveStudent() {
     showToast('Zapisano zmiany');
   } else {
     const newId = uid('st');
-    appState.students.push({ id: newId, ...payload, invoiced: false });
+    appState.students.push({ id: newId, ...payload });
     ensureStudentSlots(newId);
     showToast('Dodano ucznia');
   }
@@ -1034,6 +1270,7 @@ function deleteCurrentStudent() {
   showToast('Usunięto ucznia');
 }
 
+/* GRUPY I FREKWENCJA - WYBÓR Z LISTY + WYBÓR STATUSU Z LEGENDY */
 function ensureGroupMonthData(grpId) {
   const ym = currentYM();
   if (!appState.groupAttendanceByMonth[ym]) appState.groupAttendanceByMonth[ym] = {};
@@ -1058,7 +1295,7 @@ function selectGroup(grpId) {
   const gData = ensureGroupMonthData(grpId);
   const dates = Object.keys(gData).sort();
   if (!dates.includes(appState.selectedGroupDate)) {
-    appState.selectedGroupDate = dates[0] || '';
+    appState.selectedGroupDate = dates[dates.length - 1] || dates[0] || '';
   }
   saveState();
   renderAll();
@@ -1072,22 +1309,28 @@ function selectGroupDate(dIso) {
 
 function addGroupSessionDate(grpId) {
   const gData = ensureGroupMonthData(grpId);
-  const dates = Object.keys(gData).sort();
-  const lastIso = dates[dates.length - 1];
-  let nextIso = '';
-  if (lastIso) {
-    const dt = new Date(lastIso + 'T12:00:00');
-    dt.setDate(dt.getDate() + 7);
-    nextIso = dt.toISOString().slice(0, 10);
-  } else {
-    const mStr = String(appState.month + 1).padStart(2, '0');
-    nextIso = `${appState.year}-${mStr}-01`;
+  const nowIso = todayISO(0);
+  if (!gData[nowIso]) {
+    gData[nowIso] = {};
+    appState.selectedGroupDate = nowIso;
+    saveState();
+    renderAll();
+    showToast(`Dodano dzisiejszy termin (${fmtDateShort(nowIso)})`);
+    return;
   }
-  if (!gData[nextIso]) gData[nextIso] = {};
-  appState.selectedGroupDate = nextIso;
+  // Jeśli dzisiejszy termin już istnieje, od razu otwieramy wybór innej daty (np. sprzed 2 dni)
+  let fallbackIso = todayISO(-1);
+  let tries = 1;
+  while (gData[fallbackIso] && tries < 31) {
+    tries++;
+    fallbackIso = todayISO(-tries);
+  }
+  gData[fallbackIso] = {};
+  appState.selectedGroupDate = fallbackIso;
   saveState();
   renderAll();
-  showToast(`Dodano termin: ${nextIso.slice(8, 10)}.${nextIso.slice(5, 7)}`);
+  openGroupDateEdit(grpId, fallbackIso);
+  showToast('Dzisiejsza data już istnieje - wybierz inną datę');
 }
 
 function removeGroupSessionDate(grpId, dIso) {
@@ -1096,22 +1339,37 @@ function removeGroupSessionDate(grpId, dIso) {
   if (dates.length <= 1) { showToast('Musi zostać przynajmniej jeden termin'); return; }
   delete gData[dIso];
   const left = Object.keys(gData).sort();
-  if (appState.selectedGroupDate === dIso) appState.selectedGroupDate = left[0] || '';
+  if (appState.selectedGroupDate === dIso) appState.selectedGroupDate = left[left.length - 1] || '';
   saveState();
   renderAll();
   showToast('Usunięto termin zajęć grupowych');
 }
 
-function cycleGroupMemberStatus(grpId, memberName) {
+function openAttPicker(grpId, memberName) {
   const gData = ensureGroupMonthData(grpId);
   const dIso = appState.selectedGroupDate || Object.keys(gData).sort()[0];
   if (!dIso) return;
+  const curCode = (gData[dIso] && gData[dIso][memberName]) || 'present';
+  attPickerCtx = { grpId, dIso, memberName };
+  document.getElementById('attPickerTitle').textContent = memberName;
+  document.getElementById('attPickerSub').textContent = `Termin: ${fmtDateFull(dIso)} · wybierz status z legendy`;
+  document.getElementById('attPickerGrid').innerHTML = ATT_LEGEND.map(item => `
+    <button type="button" class="att-pick-opt ${item.code === curCode ? 'active' : ''}" onclick="pickMemberAttStatus('${item.code}')">
+      <span style="font-size:17px;">${item.icon}</span>
+      <span>${esc(item.label)}</span>
+    </button>
+  `).join('');
+  openModal('modalAttPicker');
+}
+
+function pickMemberAttStatus(code) {
+  if (!attPickerCtx) return;
+  const { grpId, dIso, memberName } = attPickerCtx;
+  const gData = ensureGroupMonthData(grpId);
   if (!gData[dIso]) gData[dIso] = {};
-  const cur = gData[dIso][memberName] || 'present';
-  const order = ATT_LEGEND.map(x => x.code);
-  const next = order[(order.indexOf(cur) + 1) % order.length];
-  gData[dIso][memberName] = next;
+  gData[dIso][memberName] = code;
   saveState();
+  closeModal('modalAttPicker');
   renderAll();
 }
 
@@ -1207,9 +1465,7 @@ function removeGroupMember(grpId, memberName) {
   showToast(`Usunięto: ${memberName}`);
 }
 
-
-let inlineEditState = { studentId: null, groupId: null };
-
+/* INLINE EDYCJA STAWKI */
 function startInlineStudentFee(stId) {
   inlineEditState.studentId = stId;
   renderAll();
@@ -1252,32 +1508,258 @@ function commitInlineGroupRate(grpId, rawVal) {
   renderAll();
 }
 
-const PENCIL_SVG = '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+/* HISTORIA GRAFIKU I PODSUMOWANIE ZAROBKÓW ZA OKRES */
+function setHistMode(m) {
+  appState.histMode = m;
+  saveState();
+  renderAll();
+}
 
+function setHistType(t) {
+  appState.histType = t;
+  saveState();
+  renderAll();
+}
+
+function setHistAnchorToday() {
+  appState.histAnchor = todayISO(0);
+  saveState();
+  renderAll();
+}
+
+function onHistAnchorInput(val) {
+  if (!val) return;
+  appState.histAnchor = val;
+  saveState();
+  renderAll();
+}
+
+function onHistCustomChange() {
+  const f = document.getElementById('histFromInp')?.value;
+  const t = document.getElementById('histToInp')?.value;
+  if (f) appState.histCustomFrom = f;
+  if (t) appState.histCustomTo = t;
+  saveState();
+  renderAll();
+}
+
+function shiftHistPeriod(dir) {
+  const iso = appState.histAnchor || todayISO(0);
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  const mode = appState.histMode || 'week';
+  if (mode === 'day') dt.setDate(dt.getDate() + dir);
+  else if (mode === 'week') dt.setDate(dt.getDate() + dir * 7);
+  else if (mode === 'month') dt.setMonth(dt.getMonth() + dir);
+  appState.histAnchor = toISODate(dt);
+  saveState();
+  renderAll();
+}
+
+function getHistBounds() {
+  const mode = appState.histMode || 'week';
+  const iso = appState.histAnchor || todayISO(0);
+  const [y, m, d] = iso.split('-').map(Number);
+  const a = new Date(y, m - 1, d);
+  if (mode === 'day') {
+    return { from: iso, to: iso, label: `${weekdayPL(iso)}, ${fmtDateFull(iso)}` };
+  }
+  if (mode === 'week') {
+    const dow = (a.getDay() + 6) % 7;
+    const start = new Date(a.getFullYear(), a.getMonth(), a.getDate() - dow);
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+    const f = toISODate(start), t = toISODate(end);
+    return { from: f, to: t, label: `${fmtDateShort(f)} - ${fmtDateFull(t)}` };
+  }
+  if (mode === 'month') {
+    const start = new Date(a.getFullYear(), a.getMonth(), 1);
+    const end = new Date(a.getFullYear(), a.getMonth() + 1, 0);
+    return { from: toISODate(start), to: toISODate(end), label: monthLabelPL(a.getFullYear(), a.getMonth()) };
+  }
+  const f = appState.histCustomFrom || todayISO(-14);
+  const t = appState.histCustomTo || todayISO(0);
+  return { from: f, to: t, label: `${fmtDateFull(f)} - ${fmtDateFull(t)}` };
+}
+
+function collectAllLessonEvents() {
+  const events = [];
+  // 1. Zajęcia indywidualne ze wszystkich miesięcy
+  Object.entries(appState.slotsByMonth || {}).forEach(([ym, stMap]) => {
+    Object.entries(stMap || {}).forEach(([stId, slots]) => {
+      const st = appState.students.find(x => x.id === stId);
+      if (!st || !Array.isArray(slots)) return;
+      slots.forEach(slot => {
+        if (slot.status !== 'present' && slot.status !== 'late') return;
+        const iso = slotToISO(slot, ym);
+        if (!iso) return;
+        events.push({
+          date: iso,
+          kind: 'individual',
+          title: `${st.groupName} · ${st.fullName}`,
+          sub: `${slot.status === 'late' ? 'Late cancellation' : 'Present'} · ${st.duration}' · ${st.isPair ? 'Para / duet' : 'Indywidualne'}`,
+          isInvoice: st.billingType === 'invoice',
+          amount: Number(st.fee || 0)
+        });
+      });
+    });
+  });
+
+  // 2. Zajęcia grupowe ze wszystkich miesięcy
+  Object.entries(appState.groupAttendanceByMonth || {}).forEach(([ym, gMap]) => {
+    Object.entries(gMap || {}).forEach(([grpId, dateMap]) => {
+      const grp = appState.groups.find(x => x.id === grpId);
+      if (!grp || !dateMap) return;
+      Object.entries(dateMap).forEach(([dIso, attMap]) => {
+        if (!dIso || !/^\d{4}-\d{2}-\d{2}$/.test(dIso)) return;
+        const totalMembers = (grp.members || []).length;
+        const presentMembers = (grp.members || []).filter(m => !attMap || (attMap[m] || 'present') === 'present').length;
+        events.push({
+          date: dIso,
+          kind: 'group',
+          title: grp.name,
+          sub: `${grp.client || 'Profitroom'} · 1h · Obecnych: ${presentMembers}/${totalMembers}`,
+          isInvoice: true,
+          amount: Number(grp.ratePerHour || 170)
+        });
+      });
+    });
+  });
+
+  return events.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function renderHistoryView() {
+  const mode = appState.histMode || 'week';
+  const hType = appState.histType || 'all';
+  const { from, to, label } = getHistBounds();
+
+  const allEvents = collectAllLessonEvents().filter(ev => {
+    if (ev.date < from || ev.date > to) return false;
+    if (hType === 'individual' && ev.kind !== 'individual') return false;
+    if (hType === 'group' && ev.kind !== 'group') return false;
+    return true;
+  });
+
+  const sumTotal = allEvents.reduce((s, e) => s + e.amount, 0);
+  const indEvs = allEvents.filter(e => e.kind === 'individual');
+  const grpEvs = allEvents.filter(e => e.kind === 'group');
+  const sumInd = indEvs.reduce((s, e) => s + e.amount, 0);
+  const sumGrp = grpEvs.reduce((s, e) => s + e.amount, 0);
+  const sumInv = allEvents.filter(e => e.isInvoice).reduce((s, e) => s + e.amount, 0);
+  const sumCash = allEvents.filter(e => !e.isInvoice).reduce((s, e) => s + e.amount, 0);
+
+  const byDay = {};
+  allEvents.forEach(ev => {
+    if (!byDay[ev.date]) byDay[ev.date] = [];
+    byDay[ev.date].push(ev);
+  });
+  const dayKeys = Object.keys(byDay).sort((a, b) => b.localeCompare(a));
+
+  const dayCardsHtml = dayKeys.length ? dayKeys.map(dIso => {
+    const items = byDay[dIso];
+    const daySum = items.reduce((s, e) => s + e.amount, 0);
+    return `
+      <div class="hist-day-card">
+        <div class="hist-day-head">
+          <div>
+            <div style="font-size:14.5px;font-weight:900;">${esc(weekdayPL(dIso))}, ${fmtDateFull(dIso)}</div>
+            <div class="card-sub">${items.length} zajęć w tym dniu</div>
+          </div>
+          <strong class="num text-ok" style="font-size:16px;">+${fmtPLN(daySum)}</strong>
+        </div>
+        ${items.map(it => `
+          <div class="hist-item-row">
+            <div style="min-width:0;">
+              <div style="font-size:13.5px;font-weight:800;">${esc(it.title)}</div>
+              <div class="ind-sub" style="margin-top:2px;">
+                <span class="badge ${it.kind === 'group' ? 'b-pair' : (it.isInvoice ? 'b-inv' : 'b-cash')}">${it.kind === 'group' ? 'Grupa' : (it.isInvoice ? 'Faktura' : 'Ewidencja')}</span>
+                <span>${esc(it.sub)}</span>
+              </div>
+            </div>
+            <strong class="num" style="font-size:14px;flex-shrink:0;">${fmtPLN(it.amount)}</strong>
+          </div>
+        `).join('')}
+      </div>`;
+  }).join('') : `<div class="card empty-state">Brak zaliczonych zajęć w okresie: ${esc(label)}</div>`;
+
+  const rangeControlsHtml = mode === 'custom'
+    ? `<div class="row-2" style="margin-top:10px;">
+        <div class="field" style="margin:0;"><label>Od daty</label><input type="date" id="histFromInp" class="input" value="${esc(appState.histCustomFrom || '')}" onchange="onHistCustomChange()" /></div>
+        <div class="field" style="margin:0;"><label>Do daty</label><input type="date" id="histToInp" class="input" value="${esc(appState.histCustomTo || '')}" onchange="onHistCustomChange()" /></div>
+      </div>`
+    : `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        <div class="month-nav">
+          <button type="button" onclick="shiftHistPeriod(-1)">&lt;</button>
+          <span class="num">${esc(label)}</span>
+          <button type="button" onclick="shiftHistPeriod(1)">&gt;</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          ${mode === 'day' ? `<input type="date" class="input" style="padding:6px 10px;width:auto;font-size:12.5px;" value="${esc(appState.histAnchor || todayISO(0))}" onchange="onHistAnchorInput(this.value)" />` : ''}
+          <button type="button" class="btn btn-soft btn-sm" onclick="setHistAnchorToday()">Dzisiaj</button>
+        </div>
+      </div>`;
+
+  return `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Historia grafiku i zarobki</div>
+          <div class="card-sub">Podgląd zajęć i przychodu za wybrany dzień, tydzień, miesiąc lub dowolny okres</div>
+        </div>
+      </div>
+      <div class="scroll-row">
+        <button type="button" class="chip ${mode==='day'?'active':''}" onclick="setHistMode('day')">Dzień</button>
+        <button type="button" class="chip ${mode==='week'?'active':''}" onclick="setHistMode('week')">Tydzień</button>
+        <button type="button" class="chip ${mode==='month'?'active':''}" onclick="setHistMode('month')">Miesiąc</button>
+        <button type="button" class="chip ${mode==='custom'?'active':''}" onclick="setHistMode('custom')">Własny okres</button>
+      </div>
+      ${rangeControlsHtml}
+      <div class="scroll-row" style="margin-top:10px;">
+        <button type="button" class="chip ${hType==='all'?'active':''}" onclick="setHistType('all')">Wszystkie</button>
+        <button type="button" class="chip ${hType==='individual'?'active':''}" onclick="setHistType('individual')">Indywidualne</button>
+        <button type="button" class="chip ${hType==='group'?'active':''}" onclick="setHistType('group')">Grupowe</button>
+      </div>
+      <div class="kpi-grid" style="margin-top:12px;">
+        <div class="kpi-box"><small>Zarobek w okresie</small><strong class="num text-ok">${fmtPLN(sumTotal)}</strong></div>
+        <div class="kpi-box"><small>Indywidualne (${indEvs.length})</small><strong class="num">${fmtPLN(sumInd)}</strong></div>
+        <div class="kpi-box"><small>Grupowe (${grpEvs.length}h)</small><strong class="num">${fmtPLN(sumGrp)}</strong></div>
+        <div class="kpi-box"><small>Faktura / Ewidencja</small><strong class="num" style="font-size:13.5px;">${fmtPLN(sumInv)} / ${fmtPLN(sumCash)}</strong></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      ${dayCardsHtml}
+    </div>`;
+}
+
+/* RENDER KARTY UCZNIA (BEZ PRZEKREŚLEŃ + OŁÓWEK PRZY DACIE) */
 function renderStudentCard(st) {
   const arr = ensureStudentSlots(st.id);
+  const ym = currentYM();
   const { count, total } = calcStudentCountAndTotal(st);
-  const isStruck = !!st.invoiced;
   const billingBadge = st.billingType === 'invoice'
     ? '<span class="badge b-inv">Faktura</span>'
     : '<span class="badge b-cash">Ewidencja bezrachunkowa</span>';
-  const pairBadge = st.isPair ? '<span class="badge b-pair">Para</span>' : '';
+  const pairBadge = st.isPair ? '<span class="badge b-pair">Para / duet</span>' : '';
 
   const slotsHtml = arr.map((slot, idx) => {
-    const dayTxt = slot.day ? String(slot.day) : '+ dzień';
+    const iso = slotToISO(slot, ym);
+    const dayTxt = iso ? fmtDateShort(iso) : '+ data';
     const stMeta = IND_STATUS_CYCLE.find(x => x.code === slot.status) || IND_STATUS_CYCLE[2];
     return `
       <div class="slot-pair-cell">
-        <button type="button" class="slot-day-btn num" onclick="cycleStudentSlotDay('${st.id}', ${idx})" title="Kliknij, aby zmienić dzień miesiąca">${esc(dayTxt)}</button>
+        <div class="slot-date-box">
+          <button type="button" class="slot-day-btn num" onclick="openStudentDateEdit('${st.id}', ${idx})" title="Kliknij, aby wybrać datę">${esc(dayTxt)}</button>
+          <button type="button" class="fee-edit-btn" onclick="openStudentDateEdit('${st.id}', ${idx})" title="Edytuj datę ręcznie">${PENCIL_SVG}</button>
+        </div>
         <button type="button" class="slot-status-btn ${stMeta.cls}" onclick="cycleStudentSlotStatus('${st.id}', ${idx})" title="Kliknij, aby przełączyć: Present / Late cancellation / Empty">${esc(stMeta.label)}</button>
       </div>`;
   }).join('');
 
   return `
-    <div class="ind-card ${isStruck ? 'invoiced-done' : ''}">
+    <div class="ind-card">
       <div class="ind-top">
         <div>
-          <div class="ind-name ${isStruck ? 'struck' : ''}">${esc(st.groupName)} <span class="card-sub" style="font-weight:700;">· ${esc(st.fullName)}</span></div>
+          <div class="ind-name">${esc(st.groupName)} <span class="card-sub" style="font-weight:700;">· ${esc(st.fullName)}</span></div>
           <div class="ind-sub">
             ${billingBadge}
             ${pairBadge}
@@ -1295,7 +1777,7 @@ function renderStudentCard(st) {
       <div class="slots-grid-wrap">
         <div class="slots-grid">${slotsHtml}</div>
         <div class="slot-adj-group">
-          <button type="button" class="step-btn" onclick="addStudentSlot('${st.id}')" title="Dodaj kolejny termin">+</button>
+          <button type="button" class="step-btn" onclick="addStudentSlot('${st.id}')" title="Dodaj dzisiejszą datę">+</button>
           <button type="button" class="step-btn" onclick="removeStudentSlot('${st.id}')" title="Usuń ostatnie pole">-</button>
         </div>
       </div>
@@ -1307,28 +1789,21 @@ function renderStudentCard(st) {
 }
 
 function renderScheduleView() {
-  const isInd = appState.scheduleSubTab === 'individual';
+  const sub = appState.scheduleSubTab || 'individual';
   const invStudents = appState.students.filter(s => s.billingType === 'invoice');
   const cashStudents = appState.students.filter(s => s.billingType !== 'invoice');
 
   const indSumAll = appState.students.reduce((sum, s) => sum + calcStudentCountAndTotal(s).total, 0);
   const indLessonsAll = appState.students.reduce((sum, s) => sum + calcStudentCountAndTotal(s).count, 0);
 
-  const grp = appState.groups.find(g => g.id === appState.selectedGroupId) || appState.groups[0];
-  const gData = grp ? ensureGroupMonthData(grp.id) : {};
-  const gDates = Object.keys(gData).sort();
-  const activeDate = gDates.includes(appState.selectedGroupDate) ? appState.selectedGroupDate : (gDates[0] || '');
-  const grpHours = gDates.length;
-  const grpSum = grp ? grpHours * Number(grp.ratePerHour || 170) : 0;
-
   let bodyHtml = '';
-  if (isInd) {
+  if (sub === 'individual') {
     bodyHtml = `
       <div class="card">
         <div class="card-head">
           <div>
             <div class="card-title">Zajęcia indywidualne · ${esc(monthLabelPL(appState.year, appState.month))}</div>
-            <div class="card-sub">Kliknij dzień lub status (Present / Late cancellation / Empty) · + / - dodaje lub usuwa równe kolumny</div>
+            <div class="card-sub">Plus dodaje dzisiejszą datę, ołówek pozwala zmienić datę ręcznie</div>
           </div>
           <button type="button" class="btn btn-primary btn-sm" onclick="openStudentModal('', 'invoice')">+ Nowy uczeń</button>
         </div>
@@ -1340,43 +1815,61 @@ function renderScheduleView() {
         </div>
       </div>
 
-      <div class="section-divider">
-        <span>Na fakturę (${invStudents.length})</span>
+      <div class="section-banner">
+        <div class="section-banner-title">
+          <span>Na fakturę</span>
+          <span class="section-banner-count num">${invStudents.length}</span>
+        </div>
         <button type="button" class="btn btn-soft btn-sm" onclick="openStudentModal('', 'invoice')">+ Dodaj na fakturę</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:9px;">
         ${invStudents.length ? invStudents.map(renderStudentCard).join('') : '<div class="card empty-state">Brak uczniów na fakturę</div>'}
       </div>
 
-      <div class="section-divider">
-        <span>Ewidencja bezrachunkowa (${cashStudents.length})</span>
+      <div class="section-banner">
+        <div class="section-banner-title">
+          <span>Ewidencja bezrachunkowa</span>
+          <span class="section-banner-count num">${cashStudents.length}</span>
+        </div>
         <button type="button" class="btn btn-soft btn-sm" onclick="openStudentModal('', 'cashless')">+ Dodaj do ewidencji</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:9px;">
         ${cashStudents.length ? cashStudents.map(renderStudentCard).join('') : '<div class="card empty-state">Brak uczniów w ewidencji bezrachunkowej</div>'}
       </div>`;
-  } else {
-    const chipsHtml = appState.groups.map(g =>
-      `<button type="button" class="chip ${grp && g.id === grp.id ? 'active' : ''}" onclick="selectGroup('${g.id}')">${esc(g.name)}</button>`
+  } else if (sub === 'groups') {
+    const grp = appState.groups.find(g => g.id === appState.selectedGroupId) || appState.groups[0];
+    const gData = grp ? ensureGroupMonthData(grp.id) : {};
+    const gDates = Object.keys(gData).sort();
+    const activeDate = gDates.includes(appState.selectedGroupDate) ? appState.selectedGroupDate : (gDates[gDates.length - 1] || '');
+    const grpHours = gDates.length;
+    const grpSum = grp ? grpHours * Number(grp.ratePerHour || 170) : 0;
+
+    const groupOptsHtml = appState.groups.map(g =>
+      `<option value="${g.id}" ${grp && g.id === grp.id ? 'selected' : ''}>${esc(g.name)} (${g.members.length} os.)</option>`
     ).join('');
 
-    const dateChipsHtml = gDates.map(dIso => {
-      const shortD = `${dIso.slice(8, 10)}.${dIso.slice(5, 7)}`;
-      return `<button type="button" class="grp-date-chip num ${dIso === activeDate ? 'active' : ''}" onclick="selectGroupDate('${dIso}')">${shortD}</button>`;
+    const datePillsHtml = gDates.map(dIso => {
+      const isAct = dIso === activeDate;
+      return `
+        <div class="grp-date-pill ${isAct ? 'active' : ''}">
+          <button type="button" class="grp-date-text num" onclick="selectGroupDate('${dIso}')">${fmtDateShort(dIso)}</button>
+          <button type="button" class="fee-edit-btn" onclick="openGroupDateEdit('${grp.id}', '${dIso}')" title="Zmień datę ręcznie">${PENCIL_SVG}</button>
+        </div>`;
     }).join('');
 
     const dayAttMap = (activeDate && gData[activeDate]) ? gData[activeDate] : {};
     const membersHtml = grp && grp.members.length ? grp.members.map(mName => {
       const code = dayAttMap[mName] || 'present';
       const meta = ATT_LEGEND.find(x => x.code === code) || ATT_LEGEND[0];
+      const safeName = esc(mName).replace(/'/g, "\\'");
       return `
         <div class="member-row">
           <div class="member-name">${esc(mName)}</div>
-          <button type="button" class="att-quick-btn ${meta.cls}" onclick="cycleGroupMemberStatus('${grp.id}', '${esc(mName).replace(/'/g, "\\'")}')" title="Kliknij, aby zmienić status obecności">
-            <span>${meta.icon}</span>
-            <span>${esc(meta.label)}</span>
+          <button type="button" class="att-quick-btn ${meta.cls}" onclick="openAttPicker('${grp.id}', '${safeName}')" title="Kliknij, aby wybrać status z legendy">
+            <span>${meta.icon} ${esc(meta.label)}</span>
+            <span style="opacity:0.7;font-size:10px;">▾</span>
           </button>
-          <button type="button" class="step-btn" onclick="removeGroupMember('${grp.id}', '${esc(mName).replace(/'/g, "\\'")}')" title="Usuń z grupy">&times;</button>
+          <button type="button" class="step-btn" onclick="removeGroupMember('${grp.id}', '${safeName}')" title="Usuń z grupy">&times;</button>
         </div>`;
     }).join('') : '<div class="empty-state">Brak członków w tej grupie</div>';
 
@@ -1389,11 +1882,15 @@ function renderScheduleView() {
         <div class="card-head">
           <div>
             <div class="card-title">Zajęcia grupowe · ${esc(monthLabelPL(appState.year, appState.month))}</div>
-            <div class="card-sub">Stawka grupowa: <strong>170 zł / 1h za grupę</strong> · + / - dodaje lub usuwa terminy</div>
+            <div class="card-sub">Wybierz grupę z listy poniżej</div>
           </div>
           <button type="button" class="btn btn-primary btn-sm" onclick="openGroupModal()">+ Nowa grupa</button>
         </div>
-        <div class="scroll-row">${chipsHtml}</div>
+        <div class="grp-select-wrap">
+          <select class="grp-select-big" onchange="selectGroup(this.value)" aria-label="Wybierz grupę">
+            ${groupOptsHtml}
+          </select>
+        </div>
       </div>
 
       ${grp ? `
@@ -1416,8 +1913,8 @@ function renderScheduleView() {
 
         <div class="grp-dates-bar" style="margin-bottom:12px;">
           <span class="card-sub" style="font-weight:800;">Terminy:</span>
-          ${dateChipsHtml}
-          <button type="button" class="step-btn" onclick="addGroupSessionDate('${grp.id}')" title="Dodaj termin">+</button>
+          ${datePillsHtml}
+          <button type="button" class="step-btn" onclick="addGroupSessionDate('${grp.id}')" title="Dodaj dzisiejszy termin">+</button>
           ${activeDate && gDates.length > 1 ? `<button type="button" class="step-btn" onclick="removeGroupSessionDate('${grp.id}', '${activeDate}')" title="Usuń wybrany termin">-</button>` : ''}
         </div>
 
@@ -1430,80 +1927,20 @@ function renderScheduleView() {
         <div class="card-title" style="margin-bottom:10px;">Legenda obecności</div>
         <div class="legend-grid">${legendHtml}</div>
       </div>`;
+  } else {
+    bodyHtml = renderHistoryView();
   }
 
   return `
     <div class="seg-tabs">
-      <button type="button" class="seg-btn ${isInd ? 'active' : ''}" onclick="setScheduleSubTab('individual')">Indywidualni (${appState.students.length})</button>
-      <button type="button" class="seg-btn ${!isInd ? 'active' : ''}" onclick="setScheduleSubTab('groups')">Grupy (${appState.groups.length})</button>
+      <button type="button" class="seg-btn ${sub === 'individual' ? 'active' : ''}" onclick="setScheduleSubTab('individual')">Indywidualni (${appState.students.length})</button>
+      <button type="button" class="seg-btn ${sub === 'groups' ? 'active' : ''}" onclick="setScheduleSubTab('groups')">Grupy (${appState.groups.length})</button>
+      <button type="button" class="seg-btn ${sub === 'history' ? 'active' : ''}" onclick="setScheduleSubTab('history')">Historia</button>
     </div>
     ${bodyHtml}`;
 }
 
-
-const MATEUSZ_ACCOUNT = '44 1140 2004 0000 3902 8042 2250';
-if (!appState.billingFilter) appState.billingFilter = 'all';
-if (!appState.billingFlagsByMonth) appState.billingFlagsByMonth = {};
-
-// Enrich default recipientName for known students from screenshots if missing
-(function enrichRecipients() {
-  const recMap = {
-    st_jagoda: 'Jagoda',
-    st_gosia: 'Gosia',
-    st_feliks: 'Patrycja Pawlik',
-    st_szymon: 'Szymon',
-    st_piotr: 'Piotr',
-    st_alicja: 'Alicja',
-    st_columbia: 'Maria i Kasia',
-    st_rafal_es: 'Rafał',
-    st_kacper: 'Kacper',
-    st_mateusz_d: 'Mateusz',
-    st_marek: 'Marek',
-    st_anna_adrian: 'Anna i Adrian',
-    st_michal: 'Michał',
-    st_joanna: 'Joanna',
-    st_tomasz: 'Tomasz',
-    st_dariusz: 'Dariusz',
-    st_rafal_en: 'Rafał',
-    st_dominik: 'Dominik',
-    st_witold: 'Witold',
-    st_lukasz: 'Łukasz',
-    st_mateusz_l: 'Mateusz'
-  };
-  (appState.students || []).forEach(st => {
-    if (!st.recipientName && recMap[st.id]) st.recipientName = recMap[st.id];
-  });
-})();
-
-const _origOpenStudentModal = openStudentModal;
-openStudentModal = function(stId = '', defaultBilling = 'invoice') {
-  _origOpenStudentModal(stId, defaultBilling);
-  const recInp = document.getElementById('stRecipientName');
-  if (!recInp) return;
-  if (stId) {
-    const st = appState.students.find(x => x.id === stId);
-    recInp.value = (st && st.recipientName) ? st.recipientName : '';
-  } else {
-    recInp.value = '';
-  }
-};
-
-const _origSaveStudent = saveStudent;
-saveStudent = function() {
-  const editId = document.getElementById('editStudentId').value;
-  const recVal = (document.getElementById('stRecipientName')?.value || '').trim();
-  const grpVal = (document.getElementById('stGroupName')?.value || '').trim();
-  _origSaveStudent();
-  const target = editId
-    ? appState.students.find(x => x.id === editId)
-    : appState.students[appState.students.length - 1];
-  if (target) {
-    target.recipientName = recVal || grpVal || target.fullName;
-    saveState();
-    renderAll();
-  }
-};
-
+/* ETAP 2: ROZLICZENIA MIESIĘCZNE I FORMUŁKI WHATSAPP */
 function setBillingFilter(f) {
   appState.billingFilter = f;
   saveState();
@@ -1525,11 +1962,6 @@ function toggleBillingFlag(key, prop) {
   fl[prop] = !fl[prop];
   saveState();
   renderAll();
-}
-
-function monthLabelEN(year, month) {
-  const names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  return `${names[month]} ${year}`;
 }
 
 function buildWhatsAppReceipt(st, count, total) {
@@ -1569,7 +2001,7 @@ function renderBillingView() {
     return {
       id: st.id,
       title: `${st.groupName} · ${st.fullName}`,
-      sub: `${isInv ? 'Faktura (KSeF)' : 'Ewidencja bezrachunkowa'} · Odbiorca: ${st.recipientName || st.groupName} · ${count} × ${fmtPLN(st.fee)} (${st.duration}&prime;)`,
+      sub: `${isInv ? 'Faktura (KSeF)' : 'Ewidencja bezrachunkowa'} · Odbiorca: ${st.recipientName || st.groupName} · ${count} × ${fmtPLN(st.fee)} (${st.duration}')`,
       isInv,
       total,
       fl,
@@ -1680,7 +2112,7 @@ function renderStagePlaceholder(title, desc, nextStageText) {
         </div>
         <span class="badge b-pair">${esc(nextStageText)}</span>
       </div>
-      <div class="empty-state">Ten moduł wdrożymy w kolejnym etapie po uruchomieniu Etapu 1.</div>
+      <div class="empty-state">Ten moduł wdrożymy w kolejnym etapie.</div>
       <div style="text-align:center;">
         <button type="button" class="btn btn-primary btn-sm" onclick="setMainTab('schedule')">Wróć do Grafiku</button>
       </div>
@@ -1696,10 +2128,11 @@ function renderAll() {
   const root = document.getElementById('mainRoot');
 
   if (appState.activeTab === 'schedule') {
-    subEl.textContent = `Etap 1 · Grafik · ${monthLabelPL(appState.year, appState.month)}`;
+    const subNames = { individual: 'Indywidualni', groups: 'Grupy', history: 'Historia' };
+    subEl.textContent = `Grafik · ${subNames[appState.scheduleSubTab] || 'Indywidualni'} · ${monthLabelPL(appState.year, appState.month)}`;
     root.innerHTML = renderScheduleView();
   } else if (appState.activeTab === 'billing') {
-    subEl.textContent = `Etap 2 · Rozliczenia · ${monthLabelPL(appState.year, appState.month)}`;
+    subEl.textContent = `Rozliczenia · ${monthLabelPL(appState.year, appState.month)}`;
     root.innerHTML = renderBillingView();
   } else if (appState.activeTab === 'finances') {
     subEl.textContent = 'Etap 3 · Finanse JDG i próg 32%';
@@ -1737,7 +2170,7 @@ function exportBackup() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `foremant-etap2-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `foremant-backup-${todayISO(0)}.json`;
   a.click();
   URL.revokeObjectURL(url);
   showToast('Pobrano kopię JSON');
@@ -1763,6 +2196,7 @@ function importBackup(e) {
   e.target.value = '';
 }
 
+/* FIREBASE CLOUD SYNC - OSOBNY DOKUMENT dom/foremant (ZGODNY Z REGUŁAMI FIRESTORE) */
 const firebaseConfig = {
   apiKey: "AIzaSyDYzHPuE6Ypq2jVyd1tHLSadWmzNbLDK7A",
   authDomain: "organizer-pl.firebaseapp.com",
@@ -1773,7 +2207,9 @@ const firebaseConfig = {
   measurementId: "G-FP6LEYE9S8"
 };
 
-let fbAuth = null, fbDb = null, fbUser = null, fbApplying = false;
+let fbAuth = null, fbDb = null, fbUser = null, fbApplying = false, fbReady = false;
+let fbClientId = uid('dev');
+let fbPushTimer = null;
 
 function setCloudBadge(mode, text) {
   const dot = document.getElementById('syncDot');
@@ -1782,12 +2218,19 @@ function setCloudBadge(mode, text) {
   if (lbl) lbl.textContent = text;
 }
 
+function fbSchedulePush() {
+  if (!fbDb || !fbUser || fbApplying || !fbReady) return;
+  setCloudBadge('busy', 'Zapis...');
+  clearTimeout(fbPushTimer);
+  fbPushTimer = setTimeout(fbPushNow, 350);
+}
+
 function fbPushNow() {
   if (!fbDb || !fbUser || fbApplying) return;
-  setCloudBadge('busy', 'Zapis...');
-  fbDb.collection('foremant_school').doc('main').set({
+  fbDb.collection('dom').doc('foremant').set({
     payload: JSON.stringify(appState),
     updatedBy: fbUser.email || '',
+    clientId: fbClientId,
     updatedAt: Date.now()
   }).then(() => setCloudBadge('ok', 'Online')).catch(() => setCloudBadge('err', 'Błąd'));
 }
@@ -1811,8 +2254,8 @@ function fbLogin() {
 }
 
 (function init() {
-  document.getElementById('topForeLogo').innerHTML = FORE_LOGO_SVG;
-  document.getElementById('authForeLogo').innerHTML = FORE_LOGO_SVG;
+  document.getElementById('topForeLogo').innerHTML = FORE_LOGO_IMG;
+  document.getElementById('authForeLogo').innerHTML = FORE_LOGO_IMG;
   renderAll();
 
   if (typeof firebase !== 'undefined') {
@@ -1824,9 +2267,18 @@ function fbLogin() {
         fbUser = user;
         if (user) {
           setCloudBadge('busy', 'Łączenie...');
-          fbDb.collection('foremant_school').doc('main').onSnapshot(snap => {
-            if (!snap.exists) { fbPushNow(); return; }
+          fbDb.collection('dom').doc('foremant').onSnapshot(snap => {
+            if (!snap.exists) {
+              fbReady = true;
+              fbPushNow();
+              return;
+            }
             const d = snap.data() || {};
+            fbReady = true;
+            if (d.clientId === fbClientId) {
+              setCloudBadge('ok', 'Online');
+              return;
+            }
             if (typeof d.payload === 'string') {
               try {
                 const remote = JSON.parse(d.payload);
