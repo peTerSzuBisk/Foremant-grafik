@@ -8907,4 +8907,69 @@ renderAll = function() {
 try { renderAll(); } catch (e) {}
 </script>
 </body>
+<script>
+(function foremantBootGuard() {
+  function applyCleanCompanies() {
+    if (typeof appState === 'undefined' || !appState) return;
+    const cleanMap = {
+      st_alicja: 'MENTOR',
+      st_piotr: 'WINKHAUS',
+      st_anna_adrian: 'SOLUTION',
+      st_marek: 'Profitroom',
+      st_mateusz_d: 'PRAKTYKA LEKARSKA',
+      st_dariusz: 'HYDRO',
+      st_tomasz: 'eSOBAŃSKI',
+      st_michal: 'UNIKAT',
+      st_gosia: 'PRIMOTLY'
+    };
+    let changed = false;
+    if (Array.isArray(appState.students)) {
+      appState.students.forEach(st => {
+        if (cleanMap[st.id] && st.companyName !== cleanMap[st.id]) {
+          st.companyName = cleanMap[st.id];
+          changed = true;
+        }
+      });
+    }
+    if (Array.isArray(appState.groups)) {
+      appState.groups.forEach(g => {
+        if (!g.client || String(g.client).toLowerCase().includes('profitroom')) {
+          if (g.client !== 'Profitroom') {
+            g.client = 'Profitroom';
+            changed = true;
+          }
+        }
+      });
+    }
+    if (changed && typeof STORAGE_KEY !== 'undefined') {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+    }
+  }
+
+  function runRenderSafe() {
+    applyCleanCompanies();
+    const root = document.getElementById('mainRoot');
+    if (!root) return;
+    try {
+      if (typeof renderAll === 'function') renderAll();
+    } catch (e) {}
+    if (!root.innerHTML || !root.innerHTML.trim()) {
+      try {
+        if (typeof defaultSeedState === 'function') {
+          appState = defaultSeedState();
+          applyCleanCompanies();
+          if (typeof renderAll === 'function') renderAll();
+        }
+      } catch (e2) {}
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', function() {
+    setTimeout(runRenderSafe, 0);
+    setTimeout(runRenderSafe, 150);
+  });
+  setTimeout(runRenderSafe, 50);
+  setTimeout(runRenderSafe, 400);
+})();
+</script>
 </html>
