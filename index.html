@@ -1281,7 +1281,8 @@ function defaultSeedState() {
         st_szymon: [{ day: 6, status: 'present' }, { day: null, status: 'empty' }, { day: null, status: 'empty' }, { day: null, status: 'empty' }],
         st_piotr: [{ day: null, status: 'empty' }, { day: null, status: 'empty' }, { day: null, status: 'empty' }, { day: null, status: 'empty' }],
         st_alicja: [{ day: 12, status: 'present' }, { day: 27, status: 'present' }, { day: null, status: 'empty' }, { day: null, status: 'empty' }],
-        st_columbia: [{ day: 2, status: 'present' }, { day: 9, status: 'present' }, { day: null, status: 'empty' }, { day: null, status: 'empty' }],
+        st_marysia_k: [{ day: 2, status: 'present' }, { day: 9, status: 'present' }, { day: null, status: 'empty' }, { day: null, status: 'empty' }],
+        st_kasia_s: [{ day: 2, status: 'present' }, { day: 9, status: 'present' }, { day: null, status: 'empty' }, { day: null, status: 'empty' }],
         st_rafal_es: [{ day: 4, status: 'present' }, { day: 18, status: 'present' }, { day: 25, status: 'present' }, { day: null, status: 'empty' }],
         st_kacper: [{ day: 13, status: 'present' }, { day: 20, status: 'present' }, { day: 27, status: 'present' }, { day: null, status: 'empty' }],
         st_mateusz_d: [{ day: 9, status: 'present' }, { day: 16, status: 'present' }, { day: 23, status: 'present' }, { day: null, status: 'empty' }],
@@ -1325,7 +1326,30 @@ function defaultSeedState() {
         }
       }
     },
-    billingFlagsByMonth: {}
+    billingFlagsByMonth: {
+      '2026-11': {
+        st_gosia: { sent: true, paid: true },
+        st_alicja: { sent: true, paid: true },
+        st_mateusz_d: { sent: true, paid: true },
+        st_marek: { sent: true, paid: true },
+        st_anna_adrian: { sent: true, paid: true },
+        st_michal: { sent: true, paid: true },
+        st_tomasz: { sent: true, paid: true },
+        st_dariusz: { sent: true, paid: true },
+        st_dominik: { sent: true, paid: true },
+        st_lukasz: { sent: true, paid: true },
+        st_mateusz_l: { sent: true, paid: true },
+        grp_1: { sent: true, paid: true },
+        grp_2: { sent: true, paid: true },
+        grp_3: { sent: true, paid: true },
+        grp_4: { sent: true, paid: true },
+        grp_5: { sent: true, paid: true },
+        grp_6: { sent: true, paid: true },
+        grp_7: { sent: true, paid: true },
+        grp_8: { sent: true, paid: true },
+        grp_9: { sent: true, paid: true }
+      }
+    }
   };
 }
 
@@ -4267,6 +4291,43 @@ renderAll = function() {
 
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
   }
+})();
+
+(function migrateNov2026Settlement() {
+  if (appState._nov2026SettlementSyncedV25) return;
+  if (!appState.slotsByMonth) appState.slotsByMonth = {};
+  if (!appState.slotsByMonth['2026-11']) appState.slotsByMonth['2026-11'] = {};
+  const m11 = appState.slotsByMonth['2026-11'];
+
+  // Ensure Marysia & Kasia both have 2.11 and 9.11 Present if missing
+  ['st_marysia_k', 'st_kasia_s'].forEach(id => {
+    if (!Array.isArray(m11[id]) || m11[id].every(x => !x || x.status === 'empty')) {
+      m11[id] = [
+        { day: 2, status: 'present' },
+        { day: 9, status: 'present' },
+        { day: null, status: 'empty' },
+        { day: null, status: 'empty' }
+      ];
+    }
+  });
+
+  // Ensure KSeF-settled November 2026 items are marked as sent + paid
+  if (!appState.billingFlagsByMonth) appState.billingFlagsByMonth = {};
+  if (!appState.billingFlagsByMonth['2026-11']) appState.billingFlagsByMonth['2026-11'] = {};
+  const f11 = appState.billingFlagsByMonth['2026-11'];
+  const ksefSettledIds = [
+    'st_gosia', 'st_alicja', 'st_mateusz_d', 'st_marek',
+    'st_anna_adrian', 'st_michal', 'st_tomasz', 'st_dariusz',
+    'st_dominik', 'st_lukasz', 'st_mateusz_l',
+    'grp_1', 'grp_2', 'grp_3', 'grp_4', 'grp_5', 'grp_6', 'grp_7', 'grp_8', 'grp_9'
+  ];
+  ksefSettledIds.forEach(id => {
+    if (!f11[id]) f11[id] = { sent: true, paid: true };
+    else { f11[id].sent = true; f11[id].paid = true; }
+  });
+
+  appState._nov2026SettlementSyncedV25 = true;
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
 })();
 
 if (!appState.conSearch) appState.conSearch = '';
