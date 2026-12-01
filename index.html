@@ -783,7 +783,371 @@
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .empty-state { text-align: center; padding: 24px 12px; color: var(--muted); font-size: 13px; }
 </style>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js">
+/* === WERSJA v29: DWUSTRONNE DODAWANIE DRUGIEGO JĘZYKA (EN -> +🇪🇸 SPANISH ORAZ ES -> +🇬🇧 ENGLISH) W GRAFIKU I KONTRAHENTACH === */
+function createSecondLangSubStudentFor(baseSt, targetLangCode) {
+  if (!baseSt) return null;
+  const targetLang = targetLangCode === 'en' ? 'en' : 'es';
+  const pgId = baseSt.pairGroupId || ('pg_' + uid('lang'));
+  baseSt.pairGroupId = pgId;
+  if (!baseSt.langCode) baseSt.langCode = detectStudentLang(baseSt);
+
+  const existingTarget = (appState.students || []).find(
+    x => x.id !== baseSt.id && getStudentPersonKey(x) === 'pg:' + pgId && detectStudentLang(x) === targetLang
+  );
+  if (existingTarget) return { alreadyExists: true, entry: existingTarget, targetLang };
+
+  const newSubId = uid('st');
+  const langTitle = targetLang === 'en' ? 'English' : 'Spanish';
+  const defaultFee = targetLang === 'en' ? 150 : 100;
+  const subEntry = {
+    id: newSubId,
+    groupName: `${baseSt.fullName} · ${langTitle}`,
+    fullName: baseSt.fullName,
+    recipientName: baseSt.recipientName || baseSt.fullName,
+    fee: defaultFee,
+    duration: baseSt.duration || 60,
+    billingType: baseSt.billingType || 'cashless',
+    isPair: !!baseSt.isPair,
+    langCode: targetLang,
+    pairGroupId: pgId,
+    active: baseSt.active !== false
+  };
+  const idx = appState.students.findIndex(x => x.id === baseSt.id);
+  if (idx !== -1) appState.students.splice(idx + 1, 0, subEntry);
+  else appState.students.push(subEntry);
+  ensureStudentSlots(newSubId);
+  return { alreadyExists: false, entry: subEntry, targetLang };
+}
+
+function addSecondLangSubStudentFromModal() {
+  const editId = document.getElementById('editStudentId').value;
+  if (!editId) return;
+  const baseSt = (appState.students || []).find(x => x.id === editId);
+  if (!baseSt) return;
+  const curLang = detectStudentLang(baseSt);
+  const targetLang = curLang === 'es' ? 'en' : 'es';
+  const res = createSecondLangSubStudentFor(baseSt, targetLang);
+  const badgeTxt = targetLang === 'en' ? '🇬🇧 English' : '🇪🇸 Spanish';
+  if (res && res.alreadyExists) {
+    showToast(`Ten kursant ma już podgrupę ${badgeTxt}`);
+    return;
+  }
+  saveState();
+  closeModal('modalStudent');
+  renderAll();
+  showToast(`Dodano podgrupę ${badgeTxt} dla ${baseSt.fullName}`);
+}
+
+function addSecondLangSubStudentFromContractorModal() {
+  const editId = document.getElementById('editContractorId').value;
+  if (!editId) return;
+  const baseSt = (appState.students || []).find(x => x.id === editId);
+  if (!baseSt) return;
+  const curLang = detectStudentLang(baseSt);
+  const targetLang = curLang === 'es' ? 'en' : 'es';
+  const res = createSecondLangSubStudentFor(baseSt, targetLang);
+  const badgeTxt = targetLang === 'en' ? '🇬🇧 English' : '🇪🇸 Spanish';
+  if (res && res.alreadyExists) {
+    showToast(`Ten kursant ma już podgrupę ${badgeTxt}`);
+    return;
+  }
+  saveState();
+  closeModal('modalContractor');
+  renderAll();
+  showToast(`Dodano podgrupę ${badgeTxt} dla ${baseSt.fullName}`);
+}
+
+function addSecondLangSubStudentDirect(stId, targetLang) {
+  const baseSt = (appState.students || []).find(x => x.id === stId);
+  if (!baseSt) return;
+  const res = createSecondLangSubStudentFor(baseSt, targetLang);
+  const badgeTxt = targetLang === 'en' ? '🇬🇧 English' : '🇪🇸 Spanish';
+  if (res && res.alreadyExists) {
+    showToast(`Ten kursant ma już podgrupę ${badgeTxt}`);
+    return;
+  }
+  saveState();
+  renderAll();
+  showToast(`Dodano podgrupę ${badgeTxt} dla ${baseSt.fullName}`);
+}
+
+const _prevOpenStudentModalV29 = openStudentModal;
+openStudentModal = function(stId = '', defaultBilling = 'invoice') {
+  _prevOpenStudentModalV29(stId, defaultBilling);
+  const langSel = document.getElementById('stLangCode');
+  const addBox = document.getElementById('stAddSpanishBox');
+  const addBtn = document.getElementById('stAddSecondLangBtn');
+  if (!langSel || !addBox) return;
+  if (stId) {
+    const st = (appState.students || []).find(x => x.id === stId);
+    const lc = detectStudentLang(st);
+    const oppositeLang = lc === 'es' ? 'en' : 'es';
+    langSel.value = lc;
+    const hasOpposite = (appState.students || []).some(
+      x => x.id !== stId && getStudentPersonKey(x) === getStudentPersonKey(st) && detectStudentLang(x) === oppositeLang
+    );
+    if (!hasOpposite) {
+      addBox.style.display = 'block';
+      if (addBtn) {
+        addBtn.textContent = oppositeLang === 'en'
+          ? '+ Dodaj drugi język: 🇬🇧 English (osobna karta i kwota)'
+          : '+ Dodaj drugi język: 🇪🇸 Spanish (osobna karta i kwota)';
+      }
+    } else {
+      addBox.style.display = 'none';
+    }
+  } else {
+    langSel.value = 'en';
+    addBox.style.display = 'none';
+  }
+};
+
+const _prevOpenContractorModalV29 = openContractorModal;
+openContractorModal = function(kind = 'individual', id = '', defaultBilling = 'invoice') {
+  _prevOpenContractorModalV29(kind, id, defaultBilling);
+  const langSel = document.getElementById('conLangCode');
+  const addBox = document.getElementById('conAddSpanishBox');
+  const addBtn = document.getElementById('conAddSecondLangBtn');
+  if (!langSel || !addBox) return;
+  if (id && kind === 'individual') {
+    const st = (appState.students || []).find(x => x.id === id);
+    const lc = detectStudentLang(st);
+    const oppositeLang = lc === 'es' ? 'en' : 'es';
+    langSel.value = lc;
+    const hasOpposite = (appState.students || []).some(
+      x => x.id !== id && getStudentPersonKey(x) === getStudentPersonKey(st) && detectStudentLang(x) === oppositeLang
+    );
+    if (!hasOpposite) {
+      addBox.style.display = 'block';
+      if (addBtn) {
+        addBtn.textContent = oppositeLang === 'en'
+          ? '+ Dodaj drugi język: 🇬🇧 English (osobna karta i kwota)'
+          : '+ Dodaj drugi język: 🇪🇸 Spanish (osobna karta i kwota)';
+      }
+    } else {
+      addBox.style.display = 'none';
+    }
+  } else {
+    langSel.value = 'en';
+    addBox.style.display = 'none';
+  }
+};
+
+/* Kontrahenci: jeśli kursant uczy się EN -> przycisk "+ 🇪🇸 Spanish", jeśli ES -> przycisk "+ 🇬🇧 English" */
+buildContractorsSectionsHtml = function() {
+  ensureGroupCompaniesState();
+  const cf = appState.conFilter || 'all';
+  const q = appState.conSearch || '';
+  const pickedId = appState.conPickedId || '';
+  const qNorm = stripDiacritics(q.trim());
+
+  const indEntries = (appState.students || []).map(st => {
+    const active = isStudentActive(st);
+    const langCode = detectStudentLang(st);
+    const pKey = getStudentPersonKey(st);
+    const hasSecondLang = (appState.students || []).some(x => x.id !== st.id && getStudentPersonKey(x) === pKey);
+    return {
+      id: st.id,
+      kind: 'individual',
+      active,
+      name: st.fullName,
+      langCode,
+      hasSecondLang,
+      rateDisplay: fmtPLN(st.fee),
+      timeDisplay: `${st.duration}'`,
+      billingType: st.billingType || 'invoice',
+      isPair: !!st.isPair,
+      sortKey: `${getSurnameSortKey(st.fullName)}_${langCode === 'en' ? '0' : '1'}`,
+      searchHay: stripDiacritics([st.fullName, getSurnameSortKey(st.fullName), langCode === 'es' ? 'spanish' : 'english'].join(' '))
+    };
+  }).sort((a, b) => a.sortKey.localeCompare(b.sortKey, 'pl', { sensitivity: 'base' }));
+
+  const compMap = new Map();
+  (appState.groups || []).forEach(g => {
+    const compName = (g.client || 'Profitroom').trim() || 'Profitroom';
+    if (!compMap.has(compName)) {
+      const cMeta = appState.groupCompanies[compName] || { name: compName, ratePerHour: 170, durationMin: 60, active: true };
+      compMap.set(compName, {
+        id: 'comp_' + compName.replace(/[^a-zA-Z0-9_-]/g, '_'),
+        compName,
+        ratePerHour: Number(cMeta.ratePerHour ?? g.ratePerHour ?? 170),
+        durationMin: Number(cMeta.durationMin ?? g.durationMin ?? 60),
+        companyActive: cMeta.active !== false,
+        billingType: g.billingType || 'invoice',
+        groups: []
+      });
+    }
+    const cObj = compMap.get(compName);
+    const gActive = cObj.companyActive && (g.active !== false);
+    cObj.groups.push({
+      id: g.id,
+      name: g.name,
+      ratePerHour: Number(g.ratePerHour ?? cObj.ratePerHour ?? 170),
+      durationMin: Number(g.durationMin ?? cObj.durationMin ?? 60),
+      active: gActive,
+      rawActive: g.active !== false,
+      membersCount: (g.members || []).length,
+      billingType: g.billingType || 'invoice'
+    });
+  });
+
+  const companyEntries = Array.from(compMap.values()).sort((a, b) =>
+    stripDiacritics(a.compName).localeCompare(stripDiacritics(b.compName), 'pl', { sensitivity: 'base' })
+  );
+
+  const showInd = (cf === 'all' || cf === 'individual' || cf === 'invoice' || cf === 'cashless');
+  const showGrp = (cf === 'all' || cf === 'group' || cf === 'invoice');
+
+  const filteredInd = showInd ? indEntries.filter(item => {
+    if (cf === 'invoice' && item.billingType !== 'invoice') return false;
+    if (cf === 'cashless' && item.billingType === 'invoice') return false;
+    if (qNorm && !item.searchHay.includes(qNorm)) return false;
+    return true;
+  }) : [];
+
+  const filteredCompanies = showGrp ? companyEntries.map(comp => {
+    const matchingSubgroups = comp.groups.filter(sg => {
+      if (!qNorm) return true;
+      return stripDiacritics(`${comp.compName} ${sg.name}`).includes(qNorm);
+    });
+    const compMatchesQuery = !qNorm || stripDiacritics(comp.compName).includes(qNorm) || matchingSubgroups.length > 0;
+    if (!compMatchesQuery) return null;
+    return {
+      ...comp,
+      visibleGroups: qNorm ? matchingSubgroups : comp.groups
+    };
+  }).filter(Boolean) : [];
+
+  const unifiedItems = [];
+
+  filteredInd.forEach(item => {
+    const langBadge = getLangBadgeHtml(item.langCode);
+    const oppositeLang = item.langCode === 'es' ? 'en' : 'es';
+    const addLangBtn = !item.hasSecondLang
+      ? (oppositeLang === 'en'
+          ? `<button type="button" class="btn btn-soft btn-sm" onclick="addSecondLangSubStudentDirect('${item.id}', 'en')" title="Dodaj drugi język: 🇬🇧 English">+ 🇬🇧 English</button>`
+          : `<button type="button" class="btn btn-soft btn-sm" onclick="addSecondLangSubStudentDirect('${item.id}', 'es')" title="Dodaj drugi język: 🇪🇸 Spanish">+ 🇪🇸 Spanish</button>`)
+      : '';
+    unifiedItems.push({
+      sortBucket: item.active ? 0 : 2,
+      sortKey: item.sortKey,
+      id: item.id,
+      label: `${item.name} (${item.langCode === 'es' ? 'ES' : 'EN'})`,
+      sublabel: item.active ? '' : 'Nieaktywny',
+      html: `
+        <div class="con-card ${item.active ? '' : 'inactive'} ${pickedId === item.id ? 'matched' : ''}" id="conCard_${item.id}">
+          <div class="con-grid-head">
+            <span>Imię i nazwisko</span>
+            <span style="text-align:center;">Stawka</span>
+            <span style="text-align:center;">Czas</span>
+          </div>
+          <div class="con-grid-row">
+            <div class="con-col-name">${highlightMatchText(item.name, q)}</div>
+            <div class="con-col-rate">${esc(item.rateDisplay)}</div>
+            <div class="con-col-time">${esc(item.timeDisplay)}</div>
+          </div>
+          <div class="con-badges-row">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              ${langBadge}
+              <span class="badge b-inv">${item.isPair ? 'Indywidualne · Para' : 'Indywidualne'}</span>
+              <span class="badge ${item.billingType === 'invoice' ? 'b-inv' : 'b-cash'}">${item.billingType === 'invoice' ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
+              ${!item.active ? '<span class="badge" style="background:rgba(148,163,184,0.22);color:var(--muted);">Nieaktywny</span>' : ''}
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              ${addLangBtn}
+              <button type="button" class="active-toggle-btn ${item.active ? '' : 'is-inactive'}" onclick="toggleContractorActive('student', '${item.id}')">${item.active ? '✓ Aktywny' : '○ Nieaktywny'}</button>
+              <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('individual', '${item.id}')">Edytuj</button>
+            </div>
+          </div>
+        </div>`
+    });
+  });
+
+  filteredCompanies.forEach(comp => {
+    const anyActiveSub = comp.visibleGroups.some(g => g.active);
+    const isEffectivelyActive = comp.companyActive && (comp.visibleGroups.length === 0 || anyActiveSub);
+    const safeComp = esc(comp.compName).replace(/'/g, "\'");
+
+    const subgroupsHtml = comp.visibleGroups.map(sg => `
+      <div class="con-subgroup-card ${sg.active ? '' : 'inactive'}" id="conCard_${sg.id}">
+        <div class="con-grid-row" style="padding:2px 4px;">
+          <div class="con-col-name" style="font-size:14px;">${highlightMatchText(sg.name, q)} <span class="card-sub">(${sg.membersCount} os.)</span></div>
+          <div class="con-col-rate">${renderInlineRateOrTime('group', sg.id, 'rate', fmtPLN(sg.ratePerHour), sg.ratePerHour)}</div>
+          <div class="con-col-time">${renderInlineRateOrTime('group', sg.id, 'duration', `${sg.durationMin}'`, sg.durationMin)}</div>
+        </div>
+        <div class="con-badges-row" style="padding-top:6px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <span class="badge b-pair">Podgrupa</span>
+            ${!sg.active ? '<span class="badge" style="background:rgba(148,163,184,0.22);color:var(--muted);">Nieaktywna</span>' : ''}
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="active-toggle-btn ${sg.active ? '' : 'is-inactive'}" onclick="toggleContractorActive('group', '${sg.id}')">${sg.active ? '✓ Aktywna' : '○ Nieaktywna'}</button>
+            <button type="button" class="btn btn-soft btn-sm" onclick="openContractorModal('group', '${sg.id}')">Edytuj</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    unifiedItems.push({
+      sortBucket: isEffectivelyActive ? 1 : 2,
+      sortKey: stripDiacritics(comp.compName),
+      id: comp.id,
+      label: comp.compName,
+      sublabel: isEffectivelyActive ? 'Firma · Grupy' : 'Firma · Nieaktywna',
+      html: `
+        <div class="con-company-block ${isEffectivelyActive ? '' : 'inactive'} ${pickedId === comp.id ? 'matched' : ''}" id="conCard_${comp.id}">
+          <div class="con-grid-head">
+            <span>Firma / Zajęcia grupowe</span>
+            <span style="text-align:center;">Stawka</span>
+            <span style="text-align:center;">Czas</span>
+          </div>
+          <div class="con-grid-row">
+            <div class="con-col-name">${highlightMatchText(comp.compName, q)}</div>
+            <div class="con-col-rate">${renderInlineRateOrTime('company', comp.compName, 'rate', fmtPLN(comp.ratePerHour), comp.ratePerHour)}</div>
+            <div class="con-col-time">${renderInlineRateOrTime('company', comp.compName, 'duration', `${comp.durationMin}'`, comp.durationMin)}</div>
+          </div>
+          <div class="con-badges-row">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              <span class="badge b-pair">Grupowe · Firma</span>
+              <span class="badge b-inv">Faktura</span>
+              <span class="card-sub">Zmiana stawki lub czasu firmy aktualizuje podgrupy</span>
+            </div>
+            <button type="button" class="active-toggle-btn ${comp.companyActive ? '' : 'is-inactive'}" onclick="toggleContractorActive('company', '${safeComp}')">${comp.companyActive ? '✓ Aktywna' : '○ Nieaktywna'}</button>
+          </div>
+          ${subgroupsHtml ? `<div class="con-subgroups-wrap">${subgroupsHtml}</div>` : ''}
+        </div>`
+    });
+  });
+
+  unifiedItems.sort((a, b) => {
+    if (a.sortBucket !== b.sortBucket) return a.sortBucket - b.sortBucket;
+    return a.sortKey.localeCompare(b.sortKey, 'pl', { sensitivity: 'base' });
+  });
+
+  const matchedForPick = qNorm ? unifiedItems : [];
+  const finalUnified = pickedId ? unifiedItems.filter(x => x.id === pickedId) : unifiedItems;
+
+  const quickPickHtml = (qNorm && matchedForPick.length)
+    ? `<div class="con-pick-strip">
+        <span class="card-sub" style="font-weight:800;">Dopasowani (${matchedForPick.length}):</span>
+        ${matchedForPick.slice(0, 8).map(m => `
+          <button type="button" class="con-pick-pill ${pickedId === m.id ? 'selected' : ''}" onclick="pickSearchedContractor('${m.id}')">
+            ${esc(m.label)}${m.sublabel ? ` · ${esc(m.sublabel)}` : ''}
+          </button>
+        `).join('')}
+        ${pickedId ? `<button type="button" class="btn btn-soft btn-sm" onclick="pickSearchedContractor('${pickedId}')">Pokaż wszystkie dopasowania</button>` : ''}
+      </div>`
+    : '';
+
+  const cardsHtml = finalUnified.length
+    ? finalUnified.map(x => x.html).join('')
+    : '<div class="card empty-state">Brak kontrahentów spełniających kryteria</div>';
+
+  return { quickPickHtml, cardsHtml, indCount: indEntries.length, grpCount: companyEntries.length };
+};
+
+</script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 </head>
@@ -926,7 +1290,7 @@
       </div>
     </div>
     <div id="stAddSpanishBox" style="display:none;margin-bottom:10px;">
-      <button type="button" class="btn btn-soft btn-sm" style="width:100%;" onclick="addSpanishSubStudentFromModal()">+ Dodaj drugi język: 🇪🇸 Spanish (osobna karta i kwota)</button>
+      <button type="button" id="stAddSecondLangBtn" class="btn btn-soft btn-sm" style="width:100%;" onclick="addSecondLangSubStudentFromModal()">+ Dodaj drugi język: 🇪🇸 Spanish (osobna karta i kwota)</button>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn btn-danger" id="btnDeleteStudent" style="display:none;" onclick="deleteCurrentStudent()">Usuń</button>
@@ -1143,7 +1507,7 @@
         </select>
       </div>
       <div id="conAddSpanishBox" style="display:none;margin-bottom:10px;">
-        <button type="button" class="btn btn-soft btn-sm" style="width:100%;" onclick="addSpanishSubStudentFromContractorModal()">+ Dodaj drugi język: 🇪🇸 Spanish (osobna karta i kwota)</button>
+        <button type="button" id="conAddSecondLangBtn" class="btn btn-soft btn-sm" style="width:100%;" onclick="addSecondLangSubStudentFromContractorModal()">+ Dodaj drugi język: 🇪🇸 Spanish (osobna karta i kwota)</button>
       </div>
     </div>
 
