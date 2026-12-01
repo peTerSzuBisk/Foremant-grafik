@@ -8841,6 +8841,70 @@ getStudentCompanyName = function(st) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
   }
 })();
+
+/* === WERSJA v33.1: BEZPIECZNIK RENDEROWANIA + PEŁNA SPÓJNOŚĆ NAZW FIRM === */
+(function enforceCleanCompaniesV331() {
+  if (!appState) return;
+  const cleanMap = {
+    st_alicja: 'MENTOR',
+    st_piotr: 'WINKHAUS',
+    st_anna_adrian: 'SOLUTION',
+    st_marek: 'Profitroom',
+    st_mateusz_d: 'PRAKTYKA LEKARSKA',
+    st_dariusz: 'HYDRO',
+    st_tomasz: 'eSOBAŃSKI',
+    st_michal: 'UNIKAT',
+    st_gosia: 'PRIMOTLY'
+  };
+  let changed = false;
+  if (Array.isArray(appState.students)) {
+    appState.students.forEach(st => {
+      if (cleanMap[st.id] && st.companyName !== cleanMap[st.id]) {
+        st.companyName = cleanMap[st.id];
+        changed = true;
+      }
+    });
+  }
+  if (Array.isArray(appState.groups)) {
+    appState.groups.forEach(g => {
+      if (!g.client || String(g.client).toLowerCase().includes('profitroom')) {
+        if (g.client !== 'Profitroom') {
+          g.client = 'Profitroom';
+          changed = true;
+        }
+      }
+    });
+  }
+  if (changed) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+  }
+})();
+
+const _safeRenderAllV331 = renderAll;
+renderAll = function() {
+  try {
+    _safeRenderAllV331();
+  } catch (err) {
+    console.error('FOREMANT renderAll fallback:', err);
+    try {
+      const root = document.getElementById('mainRoot');
+      if (root && !root.innerHTML.trim()) {
+        appState = defaultSeedState();
+        _safeRenderAllV331();
+      }
+    } catch (e2) {}
+  }
+  const root = document.getElementById('mainRoot');
+  if (root && !root.innerHTML.trim()) {
+    try {
+      appState = defaultSeedState();
+      _safeRenderAllV331();
+    } catch (e3) {}
+  }
+};
+
+// Re-run renderAll once after script load so any late overrides apply cleanly
+try { renderAll(); } catch (e) {}
 </script>
 </body>
 </html>
