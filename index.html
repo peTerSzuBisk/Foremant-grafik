@@ -6410,7 +6410,10 @@ buildBillingCardsAndPickHtml = function() {
   const cardsHtml = finalList.length ? finalList.map(item => {
     const isHl = !!(qNorm || pickedId === item.id);
     const subRowsHtml = item.isMultiLang
-      ? `<div style="display:flex;flex-direction:column;gap:5px;margin-top:4px;">
+      ? `<div class="ind-sub" style="margin-bottom:5px;">
+          <span class="badge ${item.isInv ? 'b-inv' : 'b-cash'}">${item.isInv ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px;margin-top:4px;">
           ${item.langParts.map(lp => `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:var(--glass);border:1px solid var(--border);font-size:12.5px;">
               <span><strong>${esc(lp.langLabel)}</strong> · ${lp.count} × ${fmtPLN(lp.fee)} (${lp.duration}')</span>
