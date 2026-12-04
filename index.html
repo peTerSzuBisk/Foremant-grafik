@@ -1252,6 +1252,19 @@
       </div>
     </div>
     <div class="field">
+      <label>Dzień tygodnia zajęć (do automatycznych terminów w miesiącu)</label>
+      <select class="input" id="grpWeekday">
+        <option value="">Automatycznie z nazwy grupy (np. WT, ŚR, CZW, PT)</option>
+        <option value="1">Poniedziałek</option>
+        <option value="2">Wtorek</option>
+        <option value="3">Środa</option>
+        <option value="4">Czwartek</option>
+        <option value="5">Piątek</option>
+        <option value="6">Sobota</option>
+        <option value="0">Niedziela</option>
+      </select>
+    </div>
+    <div class="field">
       <label>Członkowie grupy (po jednym w linii)</label>
       <textarea class="input" id="grpMembersText" rows="5" style="min-height:110px;resize:vertical;" placeholder="Jan Kowalski&#10;Anna Nowak"></textarea>
     </div>
@@ -1420,6 +1433,19 @@
           <label>Stawka za 1h za grupę (PLN)</label>
           <input type="number" step="1" min="0" class="input num" id="conGrpRate" placeholder="170" />
         </div>
+      </div>
+      <div class="field">
+        <label>Dzień tygodnia zajęć (do automatycznych terminów w miesiącu)</label>
+        <select class="input" id="conGrpWeekday">
+          <option value="">Automatycznie z nazwy grupy (np. WT, ŚR, CZW, PT)</option>
+          <option value="1">Poniedziałek</option>
+          <option value="2">Wtorek</option>
+          <option value="3">Środa</option>
+          <option value="4">Czwartek</option>
+          <option value="5">Piątek</option>
+          <option value="6">Sobota</option>
+          <option value="0">Niedziela</option>
+        </select>
       </div>
       <div class="field">
         <label>Członkowie grupy (po jednym w linii)</label>
@@ -10527,6 +10553,534 @@ try {
   renderAll();
 } catch (e) {
   console.error('FOREMANT v35 init error:', e);
+}
+
+/* === WERSJA v36: AUTOMATYCZNE TERMINY GRUPOWE WG DNIA TYGODNIA (WSZYSTKIE WYSTĄPIENIA W MIESIĄCU) + SORTOWANIE ALFABETYCZNE PO IMIENIU W ROZLICZENIACH, PDF I HISTORII === */
+const WEEKDAY_NAMES_PL = ['Niedziela', 'Poniedziałek', 'Wtorek', 'Środa', 'Czwartek', 'Piątek', 'Sobota'];
+
+function parseWeekdayFromGroupName(name) {
+  const norm = stripDiacritics(name || '');
+  const padded = ' ' + norm.replace(/[^a-z]+/g, ' ') + ' ';
+  if (/ (poniedzialek|pon|pn|monday|mon) /.test(padded)) return 1;
+  if (/ (wtorek|wt|tuesday|tue) /.test(padded)) return 2;
+  if (/ (sroda|sr|wednesday|wed) /.test(padded)) return 3;
+  if (/ (czwartek|czw|cz|thursday|thu) /.test(padded)) return 4;
+  if (/ (piatek|pt|pia|friday|fri) /.test(padded)) return 5;
+  if (/ (sobota|sob|sb|saturday|sat) /.test(padded)) return 6;
+  if (/ (niedziela|ndz|niedz|nd|sunday|sun) /.test(padded)) return 0;
+  return null;
+}
+
+function detectGroupWeekday(grp) {
+  if (!grp) return null;
+  if (typeof grp.weekday === 'number' && grp.weekday >= 0 && grp.weekday <= 6) {
+    return grp.weekday;
+  }
+  return parseWeekdayFromGroupName(grp.name);
+}
+
+function getAllDatesForWeekdayInMonth(year, monthIndex, targetDow) {
+  const y = Number(year);
+  const m = Number(monthIndex);
+  const mStr = String(m + 1).padStart(2, '0');
+  if (typeof targetDow !== 'number' || targetDow < 0 || targetDow > 6) {
+    return [1, 8, 15, 22].map(d => `${y}-${mStr}-${String(d).padStart(2, '0')}`);
+  }
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  const dates = [];
+  for (let d = 1; d <= daysInMonth; d++) {
+    if (new Date(y, m, d).getDay() === targetDow) {
+      dates.push(`${y}-${mStr}-${String(d).padStart(2, '0')}`);
+    }
+  }
+  return dates;
+}
+
+function isGroupMonthUntouched(grpId, ym, dateMap) {
+  if (!dateMap || typeof dateMap !== 'object') return true;
+  const keys = Object.keys(dateMap);
+  if (keys.some(k => isGroupDateConfirmed(grpId, k, ym))) return false;
+  if (keys.some(k => dateMap[k] && typeof dateMap[k] === 'object' && Object.keys(dateMap[k]).length > 0)) return false;
+  return true;
+}
+
+function isStaleDefaultGroupDates(grpId, ym, dateMap, expectedDates) {
+  if (!dateMap || typeof dateMap !== 'object') return false;
+  if (ym < '2026-12') return false;
+  if (!isGroupMonthUntouched(grpId, ym, dateMap)) return false;
+  const keys = Object.keys(dateMap).sort();
+  const oldHardcoded = [1, 8, 15, 22].map(d => `${ym}-${String(d).padStart(2, '0')}`);
+  if (keys.length !== oldHardcoded.length) return false;
+  if (!keys.every((k, i) => k === oldHardcoded[i])) return false;
+  if (keys.length === expectedDates.length && keys.every((k, i) => k === expectedDates[i])) return false;
+  return true;
+}
+
+/* Nadpisanie ensureGroupMonthData: automatyczne wyznaczanie wszystkich terminów zgodnych z dniem tygodnia grupy (4 lub 5 terminów w miesiącu) */
+ensureGroupMonthData = function(grpId) {
+  const ym = currentYM();
+  if (!appState.groupAttendanceByMonth) appState.groupAttendanceByMonth = {};
+  if (!appState.groupAttendanceByMonth[ym]) appState.groupAttendanceByMonth[ym] = {};
+
+  const grp = (appState.groups || []).find(g => g.id === grpId);
+  const dow = detectGroupWeekday(grp);
+  const expectedDates = getAllDatesForWeekdayInMonth(appState.year, appState.month, dow);
+
+  const existing = appState.groupAttendanceByMonth[ym][grpId];
+  if (!existing) {
+    const obj = {};
+    expectedDates.forEach(dIso => { obj[dIso] = {}; });
+    appState.groupAttendanceByMonth[ym][grpId] = obj;
+    if (ym < '2026-12') {
+      const cMap = ensureGroupConfirmedMap(grpId, ym);
+      expectedDates.forEach(dIso => { cMap[dIso] = true; });
+    }
+  } else if (isStaleDefaultGroupDates(grpId, ym, existing, expectedDates)) {
+    // Bezpieczna autonaprawa nieedytowanych i niepotwierdzonych miesięcy ze starego wzorca 01/08/15/22
+    const obj = {};
+    expectedDates.forEach(dIso => { obj[dIso] = {}; });
+    appState.groupAttendanceByMonth[ym][grpId] = obj;
+  }
+
+  return appState.groupAttendanceByMonth[ym][grpId];
+};
+
+function maybeRefreshUntouchedGroupDatesAfterEdit(grpId) {
+  const ym = currentYM();
+  if (ym < '2026-12') return;
+  const grp = (appState.groups || []).find(g => g.id === grpId);
+  if (!grp) return;
+  const existing = appState.groupAttendanceByMonth && appState.groupAttendanceByMonth[ym] && appState.groupAttendanceByMonth[ym][grpId];
+  if (!existing || !isGroupMonthUntouched(grpId, ym, existing)) return;
+  const dow = detectGroupWeekday(grp);
+  if (dow === null) return;
+  const expectedDates = getAllDatesForWeekdayInMonth(appState.year, appState.month, dow);
+  const curKeys = Object.keys(existing).sort();
+  if (curKeys.length === expectedDates.length && curKeys.every((k, i) => k === expectedDates[i])) return;
+  const obj = {};
+  expectedDates.forEach(dIso => { obj[dIso] = {}; });
+  appState.groupAttendanceByMonth[ym][grpId] = obj;
+  if (appState.selectedGroupId === grpId) {
+    appState.selectedGroupDate = expectedDates[0] || '';
+  }
+}
+
+/* Podpięcie pola dnia tygodnia w modalContractor oraz modalGroup */
+const _prevOpenContractorModalV36 = openContractorModal;
+openContractorModal = function(kind = 'individual', id = '', defaultBilling = 'invoice') {
+  _prevOpenContractorModalV36(kind, id, defaultBilling);
+  const wdSel = document.getElementById('conGrpWeekday');
+  if (!wdSel) return;
+  if (id && kind === 'group') {
+    const g = (appState.groups || []).find(x => x.id === id);
+    wdSel.value = (g && typeof g.weekday === 'number' && g.weekday >= 0 && g.weekday <= 6) ? String(g.weekday) : '';
+  } else {
+    wdSel.value = '';
+  }
+};
+
+const _prevSaveContractorV36 = saveContractor;
+saveContractor = function() {
+  const kind = document.getElementById('conLessonKind')?.value;
+  const editId = document.getElementById('editContractorId')?.value;
+  const origKind = document.getElementById('editContractorKind')?.value;
+  const rawWd = document.getElementById('conGrpWeekday')?.value ?? '';
+
+  _prevSaveContractorV36();
+
+  if (kind === 'group') {
+    const gTarget = (editId && origKind === 'group')
+      ? (appState.groups || []).find(g => g.id === editId)
+      : (appState.groups || [])[(appState.groups || []).length - 1];
+    if (gTarget) {
+      if (rawWd !== '' && /^[0-6]$/.test(rawWd)) {
+        gTarget.weekday = parseInt(rawWd, 10);
+      } else {
+        delete gTarget.weekday;
+      }
+      maybeRefreshUntouchedGroupDatesAfterEdit(gTarget.id);
+      saveState();
+      renderAll();
+    }
+  }
+};
+
+const _prevOpenGroupModalV36 = openGroupModal;
+openGroupModal = function(grpId = '') {
+  _prevOpenGroupModalV36(grpId);
+  const wdSel = document.getElementById('grpWeekday');
+  if (!wdSel) return;
+  if (grpId) {
+    const g = (appState.groups || []).find(x => x.id === grpId);
+    wdSel.value = (g && typeof g.weekday === 'number' && g.weekday >= 0 && g.weekday <= 6) ? String(g.weekday) : '';
+  } else {
+    wdSel.value = '';
+  }
+};
+
+const _prevSaveGroupV36 = saveGroup;
+saveGroup = function() {
+  const editId = document.getElementById('editGroupId')?.value;
+  const rawWd = document.getElementById('grpWeekday')?.value ?? '';
+  _prevSaveGroupV36();
+  const gTarget = editId
+    ? (appState.groups || []).find(g => g.id === editId)
+    : (appState.groups || [])[(appState.groups || []).length - 1];
+  if (gTarget) {
+    if (rawWd !== '' && /^[0-6]$/.test(rawWd)) {
+      gTarget.weekday = parseInt(rawWd, 10);
+    } else {
+      delete gTarget.weekday;
+    }
+    maybeRefreshUntouchedGroupDatesAfterEdit(gTarget.id);
+    saveState();
+    renderAll();
+  }
+};
+
+/* Rozliczenia: sortowanie alfabetyczne po imieniu (ta sama spójna logika co w Grafiku i Kontrahentach) */
+buildBillingCardsAndPickHtml = function() {
+  ensureGroupCompaniesState();
+  migrateGroupConfirmationsV35();
+  const mLabel = monthLabelPL(appState.year, appState.month);
+  const mLabelEn = monthLabelEN(appState.year, appState.month);
+  const ym = currentYM();
+  const bf = appState.billingFilter || 'all';
+  const q = appState.billSearch || '';
+  const pickedId = appState.billPickedId || '';
+  const qNorm = stripDiacritics(q.trim());
+
+  billingItemsCache = {};
+  const activeStudents = getActiveStudents();
+  const activeGroups = getActiveGroups();
+
+  const byPerson = new Map();
+  activeStudents.forEach(st => {
+    const pKey = getStudentPersonKey(st);
+    if (!byPerson.has(pKey)) byPerson.set(pKey, []);
+    byPerson.get(pKey).push(st);
+  });
+
+  const studentItems = [];
+  byPerson.forEach((groupSts) => {
+    const orderedSts = [...groupSts].sort((a, b) => {
+      const la = detectStudentLang(a) === 'en' ? 0 : 1;
+      const lb = detectStudentLang(b) === 'en' ? 0 : 1;
+      return la - lb;
+    });
+
+    const langParts = orderedSts.map(st => {
+      const arr = ensureStudentSlots(st.id);
+      const activeSlots = arr.filter(x => x.status === 'present' || x.status === 'late');
+      const count = activeSlots.length;
+      const total = count * Number(st.fee || 0);
+      const langCode = detectStudentLang(st);
+      const isInv = st.billingType === 'invoice';
+      const pills = activeSlots.map(slot => {
+        const iso = slotToISO(slot, ym);
+        const dayLabel = iso ? fmtDateShort(iso) : (slot.day ? String(slot.day) : '-');
+        const statusLabel = slot.status === 'late' ? 'Late cancellation' : 'Present';
+        return { dayLabel, statusLabel, statusCls: slot.status === 'late' ? 'late' : 'present' };
+      });
+      return {
+        stId: st.id,
+        langCode,
+        langLabel: langCode === 'es' ? '🇪🇸 Spanish' : '🇬🇧 English',
+        count,
+        fee: Number(st.fee || 0),
+        duration: st.duration || 60,
+        total,
+        isInv,
+        pills,
+        receiptSingle: buildSummaryText(isInv, total)
+      };
+    });
+
+    const primaryId = orderedSts[0].id;
+    const compName = orderedSts.map(s => getStudentCompanyName(s)).find(Boolean) || '';
+    const fl = ensureBillingFlags(primaryId);
+    const totalSum = langParts.reduce((s, x) => s + x.total, 0);
+    const countSum = langParts.reduce((s, x) => s + x.count, 0);
+    const isMultiLang = langParts.length > 1;
+    const isInv = orderedSts.some(s => s.billingType === 'invoice');
+    const allPills = langParts.flatMap(lp => lp.pills.map(pl => ({
+      ...pl,
+      statusLabel: isMultiLang ? `${lp.langCode.toUpperCase()} · ${pl.statusLabel}` : pl.statusLabel
+    })));
+    const receipt = isMultiLang
+      ? buildCombinedLangSummaryText(orderedSts[0].fullName, langParts, totalSum)
+      : langParts[0].receiptSingle;
+
+    const item = {
+      id: primaryId,
+      slug: orderedSts[0].fullName,
+      title: orderedSts[0].fullName,
+      companyName: compName,
+      sortKey: String(orderedSts[0].fullName || '').trim(),
+      searchKey: `${orderedSts[0].fullName} ${getSurnameSortKey(orderedSts[0].fullName)}`,
+      isGroup: false,
+      isMultiLang,
+      langParts,
+      sub: isMultiLang
+        ? langParts.map(lp => `${lp.langLabel}: ${lp.count} × ${fmtPLN(lp.fee)} = ${fmtPLN(lp.total)}`).join('  |  ')
+        : `${countSum} × ${fmtPLN(langParts[0].fee)} (${langParts[0].duration}')`,
+      isInv,
+      total: totalSum,
+      fl,
+      receipt,
+      monthPL: mLabel,
+      monthEn: mLabelEn,
+      visTitle: `Zajęcia w miesiącu (${countSum})`,
+      visPills: allPills,
+      footerLeft: isMultiLang
+        ? `Suma (${langParts.map(lp => `${lp.langCode.toUpperCase()}: ${fmtPLN(lp.total)}`).join(' + ')})`
+        : `Zajęć w miesiącu: ${countSum} × ${fmtPLN(langParts[0].fee)}`
+    };
+    billingItemsCache[primaryId] = item;
+    studentItems.push(item);
+  });
+
+  studentItems.sort((a, b) => a.sortKey.localeCompare(b.sortKey, 'pl', { sensitivity: 'base' }));
+
+  const groupItems = activeGroups.map(grp => {
+    const gData = ensureGroupMonthData(grp.id);
+    const allDates = Object.keys(gData).sort();
+    const confirmedDates = allDates.filter(dIso => isGroupDateConfirmed(grp.id, dIso, ym));
+    const hours = confirmedDates.length;
+    const rate = Number(grp.ratePerHour || 170);
+    const total = hours * rate;
+    const compName = getGroupCompanyName(grp) || 'Profitroom';
+    const fl = ensureBillingFlags(grp.id);
+    const isInv = (grp.billingType || 'invoice') === 'invoice';
+    const receipt = buildGroupSummaryText(grp, hours, total);
+    const visPills = confirmedDates.map(dIso => ({
+      dayLabel: fmtDateShort(dIso),
+      statusLabel: '1h · Grupa',
+      statusCls: 'grp'
+    }));
+
+    const item = {
+      id: grp.id,
+      slug: grp.name,
+      title: grp.name,
+      companyName: compName,
+      groupOrder: getGroupOrderNumber(grp),
+      sortKey: stripDiacritics(`${compName} ${grp.name}`),
+      searchKey: `${compName} ${grp.name}`,
+      isGroup: true,
+      isMultiLang: false,
+      sub: `${hours}h potwierdzonych (z ${allDates.length}) × ${fmtPLN(rate)}/h · ${grp.members.length} osób`,
+      isInv,
+      total,
+      fl,
+      receipt,
+      monthPL: mLabel,
+      monthEn: mLabelEn,
+      visTitle: `Potwierdzone terminy grupy (${hours}h)`,
+      visPills,
+      footerLeft: `Potwierdzonych godzin: ${hours}h × ${fmtPLN(rate)}`
+    };
+    billingItemsCache[grp.id] = item;
+    return item;
+  }).sort((a, b) => (a.groupOrder - b.groupOrder) || a.sortKey.localeCompare(b.sortKey, 'pl', { sensitivity: 'base' }));
+
+  const allItems = [...studentItems, ...groupItems].filter(x => x.total > 0 || bf === 'all');
+
+  const filtered = allItems.filter(x => {
+    if (bf === 'invoice') return x.isInv;
+    if (bf === 'cashless') return !x.isInv;
+    if (bf === 'unpaid') return !x.fl.paid;
+    return true;
+  });
+
+  const matched = qNorm
+    ? filtered.filter(x => stripDiacritics(`${x.title} ${x.companyName || ''} ${x.searchKey || x.sortKey} ${x.sub}`).includes(qNorm))
+    : filtered;
+
+  const finalList = pickedId ? matched.filter(x => x.id === pickedId) : matched;
+
+  const quickPickHtml = (qNorm && matched.length)
+    ? `<div class="con-pick-strip">
+        <span class="card-sub" style="font-weight:800;">Dopasowani (${matched.length}):</span>
+        ${matched.slice(0, 8).map(m => `
+          <button type="button" class="con-pick-pill ${pickedId === m.id ? 'selected' : ''}" onclick="pickSearchedBilling('${m.id}')">
+            ${esc(m.title)}${m.companyName && !companyAlreadyInName(m.title, m.companyName) ? ` · ${esc(m.companyName)}` : ''}
+          </button>
+        `).join('')}
+        ${pickedId ? `<button type="button" class="btn btn-soft btn-sm" onclick="pickSearchedBilling('${pickedId}')">Pokaż wszystkie dopasowania</button>` : ''}
+      </div>`
+    : '';
+
+  const cardsHtml = finalList.length ? finalList.map(item => {
+    const isHl = !!(qNorm || pickedId === item.id);
+    const showComp = item.companyName && !companyAlreadyInName(item.title, item.companyName);
+    const compInline = showComp
+      ? ` <span class="card-sub" style="font-size:11.5px;font-weight:700;">· ${highlightMatchText(item.companyName, q)}</span>`
+      : '';
+    const subRowsHtml = item.isMultiLang
+      ? `<div class="ind-sub" style="margin-bottom:5px;">
+          <span class="badge ${item.isInv ? 'b-inv' : 'b-cash'}">${item.isInv ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px;margin-top:4px;">
+          ${item.langParts.map(lp => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:var(--glass);border:1px solid var(--border);font-size:12.5px;">
+              <span><strong>${esc(lp.langLabel)}</strong> · ${lp.count} × ${fmtPLN(lp.fee)} (${lp.duration}')</span>
+              <strong class="num">${fmtPLN(lp.total)}</strong>
+            </div>
+          `).join('')}
+        </div>`
+      : `<div class="ind-sub">
+          <span class="badge ${item.isInv ? 'b-inv' : 'b-cash'}">${item.isInv ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
+          <span>${esc(item.sub)}</span>
+        </div>`;
+
+    return `
+    <div class="bill-card ${isHl ? 'matched' : ''}" id="billCard_${item.id}">
+      <div class="bill-top">
+        <div style="min-width:0;flex:1;">
+          <div class="ind-name">${highlightMatchText(item.title, q)}${compInline}</div>
+          ${subRowsHtml}
+        </div>
+        <div class="bill-top-right">
+          <strong class="bill-amount num">${fmtPLN(item.total)}</strong>
+          <button type="button" class="paid-toggle-btn ${item.fl.paid ? 'on-ok' : ''}" onclick="toggleBillingFlag('${item.id}', 'paid')">
+            <span>${item.fl.paid ? '✓' : '○'}</span>
+            <span>Opłacone</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="receipt-box">
+        <div class="receipt-text">${esc(item.receipt)}</div>
+        <div class="receipt-vis-wrap">
+          <div class="receipt-vis-pills">
+            ${item.visPills.length ? item.visPills.map(p => `
+              <div class="receipt-vis-pill">
+                <span class="receipt-vis-day num">${esc(p.dayLabel)}</span>
+                <span class="receipt-vis-st ${p.statusCls}">${esc(p.statusLabel)}</span>
+              </div>
+            `).join('') : `<span class="card-sub">${item.isGroup ? 'Brak potwierdzonych zajęć w tym miesiącu' : 'Brak zaliczonych zajęć w tym miesiącu'}</span>`}
+          </div>
+          <div class="receipt-vis-footer">
+            <span class="card-sub num">${esc(item.footerLeft)}</span>
+            <strong class="num" style="font-size:15px;">${fmtPLN(item.total)}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="receipt-actions">
+        <button type="button" class="btn btn-primary btn-sm" style="padding:9px 14px;font-size:13px;" onclick="generateSummaryJpg('${item.id}')">Generuj podsumowanie</button>
+        <button type="button" class="sent-toggle-btn ${item.fl.sent ? 'on-info' : ''}" onclick="toggleBillingFlag('${item.id}', 'sent')">
+          <span>${item.fl.sent ? '✓' : '○'}</span>
+          <span>Wysłane</span>
+        </button>
+      </div>
+    </div>
+  `;
+  }).join('') : '<div class="card empty-state">Brak pozycji spełniających kryteria</div>';
+
+  return {
+    quickPickHtml,
+    cardsHtml,
+    allCount: allItems.length,
+    sumAll: allItems.reduce((s, x) => s + x.total, 0),
+    sumInv: allItems.filter(x => x.isInv).reduce((s, x) => s + x.total, 0),
+    sumCash: allItems.filter(x => !x.isInv).reduce((s, x) => s + x.total, 0),
+    sumPaid: allItems.filter(x => x.fl.paid).reduce((s, x) => s + x.total, 0)
+  };
+};
+
+/* Zaktualizowany opis w zakładce Rozliczenia: sortowane alfabetycznie po imieniu */
+renderBillingView = function() {
+  const mLabel = monthLabelPL(appState.year, appState.month);
+  const bf = appState.billingFilter || 'all';
+  const q = appState.billSearch || '';
+  const built = buildBillingCardsAndPickHtml();
+  const issueIso = getRegisterIssueDate(appState.year, appState.month);
+
+  return `
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <div class="card-title">Rozliczenia miesięczne · ${esc(mLabel)} · Do zapłaty: <span class="num" style="color:var(--danger);">${fmtPLN(Math.max(0, Number(built.sumAll || 0) - Number(built.sumPaid || 0)))}</span></div>
+          <div class="card-sub">Ewidencja bezrachunkowa (data wystawienia: ${fmtDateFull(issueIso)}) · sortowane alfabetycznie po imieniu</div>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="downloadCashlessRegisterPdf()">Pobierz PDF (Ewidencja)</button>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-box"><small>Należności razem</small><strong class="num">${fmtPLN(built.sumAll)}</strong></div>
+        <div class="kpi-box"><small>Faktura</small><strong class="num text-ok">${fmtPLN(built.sumInv)}</strong></div>
+        <div class="kpi-box"><small>Ewidencja bezrachunkowa</small><strong class="num">${fmtPLN(built.sumCash)}</strong></div>
+        <div class="kpi-box"><small>Opłacone</small><strong class="num text-ok">${fmtPLN(built.sumPaid)}</strong></div>
+      </div>
+      <div class="scroll-row" style="margin-top:12px;">
+        <button type="button" class="chip ${bf==='all'?'active':''}" onclick="setBillingFilter('all')">Wszystkie (${built.allCount})</button>
+        <button type="button" class="chip ${bf==='invoice'?'active':''}" onclick="setBillingFilter('invoice')">Faktura</button>
+        <button type="button" class="chip ${bf==='cashless'?'active':''}" onclick="setBillingFilter('cashless')">Ewidencja bezrachunkowa</button>
+        <button type="button" class="chip ${bf==='unpaid'?'active':''}" onclick="setBillingFilter('unpaid')">Nieopłacone</button>
+      </div>
+      <div class="bill-search-box">
+        <input type="text" id="billSearchInput" class="con-search-input" value="${esc(q)}" oninput="onBillSearchInput(this.value)" placeholder="Wpisz pierwsze litery imienia, nazwiska lub firmy..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+      </div>
+      <div id="billPickStripWrap">${built.quickPickHtml}</div>
+    </div>
+    <div id="billCardsListWrap" style="display:flex;flex-direction:column;gap:10px;">
+      ${built.cardsHtml}
+    </div>`;
+};
+
+/* Ewidencja sprzedaży bezrachunkowej PDF: również sortowana alfabetycznie po imieniu */
+getCashlessBillingRowsForMonth = function() {
+  ensureGroupCompaniesState();
+  const ym = currentYM();
+  const activeStudents = getActiveStudents();
+  const rows = [];
+
+  activeStudents.forEach(st => {
+    if (st.billingType === 'invoice') return;
+    const arr = ensureStudentSlots(st.id);
+    const activeSlots = arr.filter(x => x.status === 'present' || x.status === 'late');
+    const count = activeSlots.length;
+    const total = count * Number(st.fee || 0);
+    if (total <= 0) return;
+    const datesText = activeSlots
+      .map(sl => {
+        const iso = slotToISO(sl, ym);
+        return iso ? fmtDateFull(iso) : (sl.day ? `${sl.day}.${String(appState.month + 1).padStart(2, '0')}.${appState.year}` : '');
+      })
+      .filter(Boolean)
+      .join(', ');
+
+    rows.push({
+      id: st.id,
+      name: st.fullName,
+      sortKey: String(st.fullName || '').trim(),
+      datesText,
+      amount: total
+    });
+  });
+
+  rows.sort((a, b) => a.sortKey.localeCompare(b.sortKey, 'pl', { sensitivity: 'base' }));
+  return rows;
+};
+
+/* Historia grafiku: spójne sortowanie listy kursantów alfabetycznie po imieniu */
+const _prevRenderHistoryViewV36 = renderHistoryView;
+renderHistoryView = function() {
+  const savedCmp = compareStudentsBySurname;
+  compareStudentsBySurname = compareStudentsByFirstName;
+  try {
+    return _prevRenderHistoryViewV36();
+  } finally {
+    compareStudentsBySurname = savedCmp;
+  }
+};
+
+try {
+  syncTopbarHeight();
+  renderAll();
+} catch (e) {
+  console.error('FOREMANT v36 init error:', e);
 }
 </script>
 </body>
