@@ -1033,6 +1033,92 @@
     color: var(--warn);
   }
 
+
+  /* === WERSJA v37: JEDNA KARTA PROFITROOM GRUPY 1-9 + ROZDZIELONE LINIE TERMINÓW (EN/ES ORAZ GRUPY W JEDNEJ LINII) === */
+  .receipt-vis-lang-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .receipt-vis-lang-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+  .receipt-vis-lang-row .receipt-vis-pill {
+    min-width: 154px;
+    justify-content: space-between;
+  }
+  .receipt-grp-table {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 6px;
+    background: var(--glass-input);
+  }
+  .receipt-grp-line {
+    display: grid;
+    grid-template-columns: minmax(195px, 245px) 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    transition: background 0.14s;
+  }
+  .receipt-grp-line:nth-child(odd) {
+    background: var(--glass);
+  }
+  .receipt-grp-name {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .receipt-grp-dates {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .receipt-grp-dates::-webkit-scrollbar { display: none; }
+  .receipt-grp-date {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 900;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .receipt-grp-sep {
+    color: var(--muted);
+    font-weight: 900;
+    font-size: 13px;
+    opacity: 0.65;
+    flex-shrink: 0;
+  }
+  @media (max-width: 540px) {
+    .receipt-grp-line {
+      grid-template-columns: 1fr;
+      gap: 5px;
+    }
+    .receipt-grp-name {
+      white-space: normal;
+    }
+  }
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -11081,6 +11167,815 @@ try {
   renderAll();
 } catch (e) {
   console.error('FOREMANT v36 init error:', e);
+}
+
+/* === WERSJA v37: KONSOLIDACJA GRUP FIRMOWYCH (PROFITROOM GRUPY 1-9) W ROZLICZENIACH + UPORZĄDKOWANE LINIE TERMINÓW (EN/ES ORAZ GRUPY) W HTML I JPG === */
+function buildCompanyGroupsTitle(compName, grpList) {
+  const cleanComp = String(compName || 'Profitroom').trim() || 'Profitroom';
+  if (!Array.isArray(grpList) || !grpList.length) return cleanComp;
+  if (grpList.length === 1) return `${cleanComp} · ${grpList[0].name}`;
+  const nums = grpList.map(g => getGroupOrderNumber(g)).filter(n => n > 0 && n < 999).sort((a, b) => a - b);
+  if (nums.length >= 2) {
+    return `${cleanComp} Grupy ${nums[0]}-${nums[nums.length - 1]}`;
+  }
+  return `${cleanComp} (${grpList.length} grupy)`;
+}
+
+function ensureCompanyGroupBillingFlags(compItemId, grpIds) {
+  const ym = currentYM();
+  if (!appState.billingFlagsByMonth) appState.billingFlagsByMonth = {};
+  if (!appState.billingFlagsByMonth[ym]) appState.billingFlagsByMonth[ym] = {};
+  if (!appState.billingFlagsByMonth[ym][compItemId]) {
+    const existingFlags = (grpIds || []).map(id => appState.billingFlagsByMonth[ym][id]).filter(Boolean);
+    const initPaid = existingFlags.length > 0 && existingFlags.length === (grpIds || []).length && existingFlags.every(f => !!f.paid);
+    const initSent = existingFlags.length > 0 && existingFlags.length === (grpIds || []).length && existingFlags.every(f => !!f.sent);
+    appState.billingFlagsByMonth[ym][compItemId] = { sent: initSent, paid: initPaid };
+  }
+  return appState.billingFlagsByMonth[ym][compItemId];
+}
+
+/* Synchronizacja przełącznika Opłacone / Wysłane na skonsolidowanej karcie firmy z jej grupami */
+const _prevToggleBillingFlagV37 = toggleBillingFlag;
+toggleBillingFlag = function(key, prop) {
+  const cached = billingItemsCache && billingItemsCache[key];
+  if (cached && cached.isGroupCompany && Array.isArray(cached.groupIds)) {
+    const fl = ensureCompanyGroupBillingFlags(key, cached.groupIds);
+    const nextVal = !fl[prop];
+    fl[prop] = nextVal;
+    cached.groupIds.forEach(gid => {
+      const gFl = ensureBillingFlags(gid);
+      gFl[prop] = nextVal;
+    });
+    saveState();
+    renderAll();
+    return;
+  }
+  _prevToggleBillingFlagV37(key, prop);
+};
+
+/* Tekst podsumowania dla kursanta dwujęzycznego (z obsługą faktury i ewidencji) */
+buildCombinedLangSummaryText = function(personName, partsList, totalSum, isInvoice = false) {
+  const monthEn = monthLabelEN(appState.year, appState.month);
+  const amtStr = Number(totalSum || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const breakdownLines = partsList.map(p => {
+    const lFlag = p.langCode === 'es' ? '🇪🇸 Spanish' : '🇬🇧 English';
+    const pAmt = Number(p.total || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return `• ${lFlag}: ${p.count} × ${Number(p.fee || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} PLN = ${pAmt} PLN`;
+  }).join('\n');
+  const ksefNote = isInvoice ? ' You will find the invoice in KSeF.' : '';
+  const acctOwner = isInvoice ? 'your company or your first and last name' : 'your first and last name';
+
+  return `Hello,
+
+I hope this message finds you well. 😊
+
+Here is the summary of our classes in ${monthEn}.${ksefNote}
+
+${breakdownLines}
+Total: ${amtStr} PLN
+
+Kindly transfer ${amtStr} PLN to my account (${MATEUSZ_ACCOUNT}) within 14 days.
+
+Please do not use BLIK and make the transfer from an account registered to ${acctOwner}, with the title "za zajęcia w ${monthEn}". 🙏
+
+Cheers ! 🙌`;
+};
+
+/* Tekst podsumowania dla skonsolidowanej karty firmowej (np. Profitroom Grupy 1-9) */
+function buildCompanyGroupsSummaryText(groupParts, totalSum, isInvoice = true) {
+  const monthEn = monthLabelEN(appState.year, appState.month);
+  const amtStr = Number(totalSum || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const billedParts = (groupParts || []).filter(gp => gp.hours > 0);
+  const breakdownLines = billedParts.length
+    ? billedParts.map(gp => {
+        const rateStr = Number(gp.rate || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const subStr = Number(gp.total || 0).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return `• ${gp.name}: ${gp.hours} × ${rateStr} PLN = ${subStr} PLN`;
+      }).join('\n')
+    : '• No confirmed group classes in this month yet.';
+  const ksefNote = isInvoice ? ' You will find the invoice in KSeF.' : '';
+  const acctOwner = isInvoice ? 'your company or your first and last name' : 'your first and last name';
+
+  return `Hello,
+
+I hope this message finds you well. 😊
+
+Here is the summary of our classes in ${monthEn}.${ksefNote}
+
+${breakdownLines}
+Total: ${amtStr} PLN
+
+Kindly transfer ${amtStr} PLN to my account (${MATEUSZ_ACCOUNT}) within 14 days.
+
+Please do not use BLIK and make the transfer from an account registered to ${acctOwner}, with the title "za zajęcia w ${monthEn}". 🙏
+
+Cheers ! 🙌`;
+}
+
+/* Rozliczenia v37:
+   - Indywidualni alfabetycznie po imieniu
+   - Kursanci dwujęzyczni (np. Rafał Sałyga): terminy w 2 osobnych liniach (1. linia EN, 2. linia ES)
+   - Grupy tej samej firmy skonsolidowane w 1 kartę (np. Profitroom Grupy 1-9), gdzie każda grupa ma swoją wyrównaną linijkę z terminami */
+buildBillingCardsAndPickHtml = function() {
+  ensureGroupCompaniesState();
+  migrateGroupConfirmationsV35();
+  const mLabel = monthLabelPL(appState.year, appState.month);
+  const mLabelEn = monthLabelEN(appState.year, appState.month);
+  const ym = currentYM();
+  const bf = appState.billingFilter || 'all';
+  const q = appState.billSearch || '';
+  const pickedId = appState.billPickedId || '';
+  const qNorm = stripDiacritics(q.trim());
+
+  billingItemsCache = {};
+  const activeStudents = getActiveStudents();
+  const activeGroups = getActiveGroups();
+
+  const byPerson = new Map();
+  activeStudents.forEach(st => {
+    const pKey = getStudentPersonKey(st);
+    if (!byPerson.has(pKey)) byPerson.set(pKey, []);
+    byPerson.get(pKey).push(st);
+  });
+
+  const studentItems = [];
+  byPerson.forEach((groupSts) => {
+    const orderedSts = [...groupSts].sort((a, b) => {
+      const la = detectStudentLang(a) === 'en' ? 0 : 1;
+      const lb = detectStudentLang(b) === 'en' ? 0 : 1;
+      return la - lb;
+    });
+
+    const langParts = orderedSts.map(st => {
+      const arr = ensureStudentSlots(st.id);
+      const activeSlots = arr.filter(x => x.status === 'present' || x.status === 'late');
+      const count = activeSlots.length;
+      const total = count * Number(st.fee || 0);
+      const langCode = detectStudentLang(st);
+      const isInv = st.billingType === 'invoice';
+      const pills = activeSlots.map(slot => {
+        const iso = slotToISO(slot, ym);
+        const dayLabel = iso ? fmtDateShort(iso) : (slot.day ? String(slot.day) : '-');
+        const statusLabel = slot.status === 'late' ? 'Late cancellation' : 'Present';
+        return { dayLabel, statusLabel, statusCls: slot.status === 'late' ? 'late' : 'present' };
+      });
+      return {
+        stId: st.id,
+        langCode,
+        langLabel: langCode === 'es' ? '🇪🇸 Spanish' : '🇬🇧 English',
+        count,
+        fee: Number(st.fee || 0),
+        duration: st.duration || 60,
+        total,
+        isInv,
+        pills,
+        receiptSingle: buildSummaryText(isInv, total)
+      };
+    });
+
+    const primaryId = orderedSts[0].id;
+    const compName = orderedSts.map(s => getStudentCompanyName(s)).find(Boolean) || '';
+    const fl = ensureBillingFlags(primaryId);
+    const totalSum = langParts.reduce((s, x) => s + x.total, 0);
+    const countSum = langParts.reduce((s, x) => s + x.count, 0);
+    const isMultiLang = langParts.length > 1;
+    const isInv = orderedSts.some(s => s.billingType === 'invoice');
+
+    const visLangRows = isMultiLang
+      ? langParts.map(lp => ({
+          langCode: lp.langCode,
+          langLabel: lp.langLabel,
+          pills: lp.pills.map(pl => ({
+            ...pl,
+            statusLabel: `${lp.langCode.toUpperCase()} · ${pl.statusLabel}`
+          }))
+        })).filter(r => r.pills.length > 0)
+      : null;
+
+    const allPills = langParts.flatMap(lp => lp.pills.map(pl => ({
+      ...pl,
+      statusLabel: isMultiLang ? `${lp.langCode.toUpperCase()} · ${pl.statusLabel}` : pl.statusLabel
+    })));
+    const receipt = isMultiLang
+      ? buildCombinedLangSummaryText(orderedSts[0].fullName, langParts, totalSum, isInv)
+      : langParts[0].receiptSingle;
+
+    const item = {
+      id: primaryId,
+      slug: orderedSts[0].fullName,
+      title: orderedSts[0].fullName,
+      companyName: compName,
+      sortKey: String(orderedSts[0].fullName || '').trim(),
+      searchKey: `${orderedSts[0].fullName} ${getSurnameSortKey(orderedSts[0].fullName)}`,
+      isGroup: false,
+      isGroupCompany: false,
+      isMultiLang,
+      langParts,
+      visLangRows,
+      sub: isMultiLang
+        ? langParts.map(lp => `${lp.langLabel}: ${lp.count} × ${fmtPLN(lp.fee)} = ${fmtPLN(lp.total)}`).join('  |  ')
+        : `${countSum} × ${fmtPLN(langParts[0].fee)} (${langParts[0].duration}')`,
+      isInv,
+      total: totalSum,
+      fl,
+      receipt,
+      monthPL: mLabel,
+      monthEn: mLabelEn,
+      visTitle: `Zajęcia w miesiącu (${countSum})`,
+      visPills: allPills,
+      footerLeft: isMultiLang
+        ? `Suma (${langParts.map(lp => `${lp.langCode.toUpperCase()}: ${fmtPLN(lp.total)}`).join(' + ')})`
+        : `Zajęć w miesiącu: ${countSum} × ${fmtPLN(langParts[0].fee)}`
+    };
+    billingItemsCache[primaryId] = item;
+    studentItems.push(item);
+  });
+
+  studentItems.sort((a, b) => a.sortKey.localeCompare(b.sortKey, 'pl', { sensitivity: 'base' }));
+
+  /* Konsolidacja aktywnych grup według firmy (np. Profitroom Grupy 1-9 jako 1 pozycja) */
+  const groupsByCompany = new Map();
+  activeGroups.slice().sort(compareGroupsByNumber).forEach(grp => {
+    const compName = getGroupCompanyName(grp) || 'Profitroom';
+    const cKey = stripDiacritics(compName).replace(/[^a-z0-9]+/g, '_') || 'profitroom';
+    if (!groupsByCompany.has(cKey)) {
+      groupsByCompany.set(cKey, { compName, groups: [] });
+    }
+    groupsByCompany.get(cKey).groups.push(grp);
+  });
+
+  const groupCompanyItems = Array.from(groupsByCompany.entries()).map(([cKey, bucket]) => {
+    const sortedGrps = bucket.groups.slice().sort(compareGroupsByNumber);
+    const compItemId = `grpcomp_${cKey}`;
+    const groupIds = sortedGrps.map(g => g.id);
+
+    const groupParts = sortedGrps.map(grp => {
+      const gData = ensureGroupMonthData(grp.id);
+      const allDates = Object.keys(gData).sort();
+      const confirmedDates = allDates.filter(dIso => isGroupDateConfirmed(grp.id, dIso, ym));
+      const hours = confirmedDates.length;
+      const rate = Number(grp.ratePerHour || 170);
+      const total = hours * rate;
+      return {
+        id: grp.id,
+        name: grp.name,
+        hours,
+        allCount: allDates.length,
+        rate,
+        total,
+        membersCount: (grp.members || []).length,
+        confirmedDates,
+        dateLabels: confirmedDates.map(dIso => fmtDateShort(dIso))
+      };
+    });
+
+    const totalHours = groupParts.reduce((s, gp) => s + gp.hours, 0);
+    const totalAllPlanned = groupParts.reduce((s, gp) => s + gp.allCount, 0);
+    const totalSum = groupParts.reduce((s, gp) => s + gp.total, 0);
+    const isInv = sortedGrps.some(g => (g.billingType || 'invoice') === 'invoice');
+    const fl = ensureCompanyGroupBillingFlags(compItemId, groupIds);
+    const title = buildCompanyGroupsTitle(bucket.compName, sortedGrps);
+    const receipt = buildCompanyGroupsSummaryText(groupParts, totalSum, isInv);
+
+    const visGroupRows = groupParts
+      .filter(gp => gp.dateLabels.length > 0)
+      .map(gp => ({
+        name: gp.name,
+        dates: gp.dateLabels,
+        hours: gp.hours,
+        total: gp.total
+      }));
+
+    const item = {
+      id: compItemId,
+      slug: title,
+      title,
+      companyName: bucket.compName,
+      sortKey: stripDiacritics(bucket.compName),
+      searchKey: `${title} ${bucket.compName} ${sortedGrps.map(g => g.name).join(' ')}`,
+      isGroup: true,
+      isGroupCompany: true,
+      groupIds,
+      groupParts,
+      visGroupRows,
+      isMultiLang: false,
+      sub: `${sortedGrps.length} grup · ${totalHours}h potwierdzonych (z ${totalAllPlanned})`,
+      isInv,
+      total: totalSum,
+      fl,
+      receipt,
+      monthPL: mLabel,
+      monthEn: mLabelEn,
+      visTitle: `Potwierdzone terminy grup (${totalHours}h)`,
+      visPills: [],
+      footerLeft: `Potwierdzonych godzin łącznie: ${totalHours}h (${visGroupRows.length}/${sortedGrps.length} grup)`
+    };
+    billingItemsCache[compItemId] = item;
+    return item;
+  }).sort((a, b) => a.sortKey.localeCompare(b.sortKey, 'pl', { sensitivity: 'base' }));
+
+  const allItems = [...studentItems, ...groupCompanyItems].filter(x => x.total > 0 || bf === 'all');
+
+  const filtered = allItems.filter(x => {
+    if (bf === 'invoice') return x.isInv;
+    if (bf === 'cashless') return !x.isInv;
+    if (bf === 'unpaid') return !x.fl.paid;
+    return true;
+  });
+
+  const matched = qNorm
+    ? filtered.filter(x => stripDiacritics(`${x.title} ${x.companyName || ''} ${x.searchKey || x.sortKey} ${x.sub}`).includes(qNorm))
+    : filtered;
+
+  const finalList = pickedId ? matched.filter(x => x.id === pickedId) : matched;
+
+  const quickPickHtml = (qNorm && matched.length)
+    ? `<div class="con-pick-strip">
+        <span class="card-sub" style="font-weight:800;">Dopasowani (${matched.length}):</span>
+        ${matched.slice(0, 8).map(m => `
+          <button type="button" class="con-pick-pill ${pickedId === m.id ? 'selected' : ''}" onclick="pickSearchedBilling('${m.id}')">
+            ${esc(m.title)}${m.companyName && !companyAlreadyInName(m.title, m.companyName) ? ` · ${esc(m.companyName)}` : ''}
+          </button>
+        `).join('')}
+        ${pickedId ? `<button type="button" class="btn btn-soft btn-sm" onclick="pickSearchedBilling('${pickedId}')">Pokaż wszystkie dopasowania</button>` : ''}
+      </div>`
+    : '';
+
+  const cardsHtml = finalList.length ? finalList.map(item => {
+    const isHl = !!(qNorm || pickedId === item.id);
+    const showComp = item.companyName && !companyAlreadyInName(item.title, item.companyName);
+    const compInline = showComp
+      ? ` <span class="card-sub" style="font-size:11.5px;font-weight:700;">· ${highlightMatchText(item.companyName, q)}</span>`
+      : '';
+
+    let subRowsHtml = '';
+    if (item.isMultiLang) {
+      subRowsHtml = `<div class="ind-sub" style="margin-bottom:5px;">
+          <span class="badge ${item.isInv ? 'b-inv' : 'b-cash'}">${item.isInv ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px;margin-top:4px;">
+          ${item.langParts.map(lp => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:var(--glass);border:1px solid var(--border);font-size:12.5px;">
+              <span><strong>${esc(lp.langLabel)}</strong> · ${lp.count} × ${fmtPLN(lp.fee)} (${lp.duration}')</span>
+              <strong class="num">${fmtPLN(lp.total)}</strong>
+            </div>
+          `).join('')}
+        </div>`;
+    } else if (item.isGroupCompany) {
+      subRowsHtml = `<div class="ind-sub" style="margin-bottom:5px;">
+          <span class="badge ${item.isInv ? 'b-inv' : 'b-cash'}">${item.isInv ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
+          <span>${esc(item.sub)}</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
+          ${item.groupParts.map(gp => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;border-radius:10px;background:var(--glass);border:1px solid var(--border);font-size:12.5px;${gp.hours === 0 ? 'opacity:0.58;' : ''}">
+              <span><strong>${esc(gp.name)}</strong> · ${gp.hours}h${gp.hours !== gp.allCount ? ` (z ${gp.allCount})` : ''} × ${fmtPLN(gp.rate)}</span>
+              <strong class="num">${fmtPLN(gp.total)}</strong>
+            </div>
+          `).join('')}
+        </div>`;
+    } else {
+      subRowsHtml = `<div class="ind-sub">
+          <span class="badge ${item.isInv ? 'b-inv' : 'b-cash'}">${item.isInv ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
+          <span>${esc(item.sub)}</span>
+        </div>`;
+    }
+
+    let visBodyHtml = '';
+    if (item.isGroupCompany) {
+      visBodyHtml = (item.visGroupRows && item.visGroupRows.length)
+        ? `<div class="receipt-grp-table">
+            ${item.visGroupRows.map(gr => `
+              <div class="receipt-grp-line">
+                <div class="receipt-grp-name">${esc(gr.name)}</div>
+                <div class="receipt-grp-dates">
+                  ${gr.dates.map((dLbl, di) => `${di > 0 ? '<span class="receipt-grp-sep">·</span>' : ''}<span class="receipt-grp-date num">${esc(dLbl)}</span>`).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>`
+        : `<span class="card-sub">Brak potwierdzonych zajęć grupowych w tym miesiącu</span>`;
+    } else if (item.isMultiLang && item.visLangRows) {
+      visBodyHtml = item.visLangRows.length
+        ? `<div class="receipt-vis-lang-stack">
+            ${item.visLangRows.map(lr => `
+              <div class="receipt-vis-lang-row">
+                ${lr.pills.map(p => `
+                  <div class="receipt-vis-pill">
+                    <span class="receipt-vis-day num">${esc(p.dayLabel)}</span>
+                    <span class="receipt-vis-st ${p.statusCls}">${esc(p.statusLabel)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            `).join('')}
+          </div>`
+        : `<span class="card-sub">Brak zaliczonych zajęć w tym miesiącu</span>`;
+    } else {
+      visBodyHtml = `<div class="receipt-vis-pills">
+          ${item.visPills.length ? item.visPills.map(p => `
+            <div class="receipt-vis-pill">
+              <span class="receipt-vis-day num">${esc(p.dayLabel)}</span>
+              <span class="receipt-vis-st ${p.statusCls}">${esc(p.statusLabel)}</span>
+            </div>
+          `).join('') : `<span class="card-sub">Brak zaliczonych zajęć w tym miesiącu</span>`}
+        </div>`;
+    }
+
+    return `
+    <div class="bill-card ${isHl ? 'matched' : ''}" id="billCard_${item.id}">
+      <div class="bill-top">
+        <div style="min-width:0;flex:1;">
+          <div class="ind-name">${highlightMatchText(item.title, q)}${compInline}</div>
+          ${subRowsHtml}
+        </div>
+        <div class="bill-top-right">
+          <strong class="bill-amount num">${fmtPLN(item.total)}</strong>
+          <button type="button" class="paid-toggle-btn ${item.fl.paid ? 'on-ok' : ''}" onclick="toggleBillingFlag('${item.id}', 'paid')">
+            <span>${item.fl.paid ? '✓' : '○'}</span>
+            <span>Opłacone</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="receipt-box">
+        <div class="receipt-text">${esc(item.receipt)}</div>
+        <div class="receipt-vis-wrap">
+          ${visBodyHtml}
+          <div class="receipt-vis-footer">
+            <span class="card-sub num">${esc(item.footerLeft)}</span>
+            <strong class="num" style="font-size:15px;">${fmtPLN(item.total)}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="receipt-actions">
+        <button type="button" class="btn btn-primary btn-sm" style="padding:9px 14px;font-size:13px;" onclick="generateSummaryJpg('${item.id}')">Generuj podsumowanie</button>
+        <button type="button" class="sent-toggle-btn ${item.fl.sent ? 'on-info' : ''}" onclick="toggleBillingFlag('${item.id}', 'sent')">
+          <span>${item.fl.sent ? '✓' : '○'}</span>
+          <span>Wysłane</span>
+        </button>
+      </div>
+    </div>
+  `;
+  }).join('') : '<div class="card empty-state">Brak pozycji spełniających kryteria</div>';
+
+  return {
+    quickPickHtml,
+    cardsHtml,
+    allCount: allItems.length,
+    sumAll: allItems.reduce((s, x) => s + x.total, 0),
+    sumInv: allItems.filter(x => x.isInv).reduce((s, x) => s + x.total, 0),
+    sumCash: allItems.filter(x => !x.isInv).reduce((s, x) => s + x.total, 0),
+    sumPaid: allItems.filter(x => x.fl.paid).reduce((s, x) => s + x.total, 0)
+  };
+};
+
+/* Generator JPG v37: pełne wsparcie dla wyrównanej tabeli Profitroom Grupy 1-9 (1 linia na grupę, daty równo pod sobą)
+   oraz dla kursantów dwujęzycznych (osobna linia EN i osobna linia ES z wyrównanymi kolumnami) */
+generateSummaryJpg = function(itemId) {
+  const item = billingItemsCache[itemId];
+  if (!item) { showToast('Nie znaleziono danych do podsumowania'); return; }
+
+  const drawWithLogo = (logoImg) => {
+    const W = 900;
+    const pad = 48;
+    const innerW = W - pad * 2;
+    const textMaxW = innerW - 56;
+    const fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif';
+    const baseFontSize = 21;
+    const acctFontSize = 17.5;
+    const baseTextFont = `500 ${baseFontSize}px ${fontFamily}`;
+    const acctTextFont = `600 ${acctFontSize}px ${fontFamily}`;
+
+    const tmp = document.createElement('canvas');
+    const tctx = tmp.getContext('2d');
+    const textLines = wrapCanvasLines(tctx, item.receipt, textMaxW, fontFamily, baseFontSize, acctFontSize);
+    const lineH = 31;
+    const textBlockH = textLines.length * lineH;
+
+    const isGroupTable = !!(item.isGroupCompany && Array.isArray(item.visGroupRows));
+    const isMultiLangRows = !!(item.isMultiLang && Array.isArray(item.visLangRows));
+
+    const pillRows = [];
+    let visBlockH = 44;
+    const grpRowH = 42;
+
+    if (isGroupTable) {
+      const rowsCount = item.visGroupRows.length;
+      visBlockH = rowsCount ? (rowsCount * grpRowH + 18) : 44;
+    } else if (isMultiLangRows) {
+      // Każda grupa językowa (EN / ES) dostaje swoje osobne wiersze, a pille mają równą szerokość kolumn
+      const maxRowW = innerW - 48;
+      let uniformDayW = 68;
+      let uniformStW = 130;
+      tctx.font = `900 17px ${fontFamily}`;
+      item.visLangRows.forEach(lr => lr.pills.forEach(p => {
+        uniformDayW = Math.max(uniformDayW, Math.ceil(tctx.measureText(p.dayLabel).width) + 22);
+      }));
+      tctx.font = `800 16px ${fontFamily}`;
+      item.visLangRows.forEach(lr => lr.pills.forEach(p => {
+        uniformStW = Math.max(uniformStW, Math.ceil(tctx.measureText(p.statusLabel).width) + 24);
+      }));
+      const uniformPillW = uniformDayW + uniformStW + 24;
+
+      item.visLangRows.forEach(lr => {
+        let curRow = [];
+        let curX = 0;
+        lr.pills.forEach(p => {
+          if (curX + uniformPillW > maxRowW && curRow.length) {
+            pillRows.push(curRow);
+            curRow = [];
+            curX = 0;
+          }
+          curRow.push({ ...p, dayW: uniformDayW, stW: uniformStW, pillW: uniformPillW });
+          curX += uniformPillW + 12;
+        });
+        if (curRow.length) pillRows.push(curRow);
+      });
+      visBlockH = pillRows.length ? (pillRows.length * 54 + 12) : 44;
+    } else {
+      const pills = item.visPills || [];
+      tctx.font = `700 19px ${fontFamily}`;
+      const maxRowW = innerW - 48;
+      let curRow = [];
+      let curX = 0;
+      pills.forEach(p => {
+        const dayW = tctx.measureText(p.dayLabel).width + 24;
+        const stW = tctx.measureText(p.statusLabel).width + 26;
+        const pillW = dayW + stW + 24;
+        if (curX + pillW > maxRowW && curRow.length) {
+          pillRows.push(curRow);
+          curRow = [];
+          curX = 0;
+        }
+        curRow.push({ ...p, dayW, stW, pillW });
+        curX += pillW + 12;
+      });
+      if (curRow.length) pillRows.push(curRow);
+      visBlockH = pillRows.length ? (pillRows.length * 54 + 12) : 44;
+    }
+
+    const headerH = 112;
+    const cardTopY = pad;
+    const textBoxTop = cardTopY + headerH;
+    const visBoxTop = textBoxTop + textBlockH + 44;
+    const footerY = visBoxTop + 44 + visBlockH + 22;
+    const totalH = footerY + 76 + pad;
+
+    const scale = 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = W * scale;
+    canvas.height = totalH * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    const bgGrad = ctx.createLinearGradient(0, 0, W, totalH);
+    bgGrad.addColorStop(0, '#eef4f0');
+    bgGrad.addColorStop(1, '#f7faf8');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, totalH);
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(22, 38, 31, 0.10)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 10;
+    canvasRoundRect(ctx, pad, cardTopY, innerW, totalH - pad * 2, 26);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+    canvasRoundRect(ctx, pad, cardTopY, innerW, totalH - pad * 2, 26);
+    ctx.strokeStyle = 'rgba(47, 94, 78, 0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    const hx = pad + 28;
+    const hy = cardTopY + 24;
+    canvasRoundRect(ctx, hx, hy, 60, 60, 14);
+    ctx.fillStyle = '#f4f8f5';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(47, 94, 78, 0.2)';
+    ctx.stroke();
+    if (logoImg) {
+      ctx.drawImage(logoImg, hx + 6, hy + 6, 48, 48);
+    }
+
+    ctx.fillStyle = '#16261f';
+    ctx.font = `900 24px ${fontFamily}`;
+    ctx.fillText('FOREMANT', hx + 74, hy + 28);
+    ctx.fillStyle = '#516b5f';
+    ctx.font = `600 16px ${fontFamily}`;
+    ctx.fillText(`${item.monthEn} · ${isGroupTable ? item.title : 'Class Summary'}`, hx + 74, hy + 52);
+
+    const amtText = fmtPLN(item.total);
+    ctx.font = `900 26px ${fontFamily}`;
+    const amtW = ctx.measureText(amtText).width;
+    ctx.fillStyle = '#2f6b55';
+    ctx.fillText(amtText, pad + innerW - 28 - amtW, hy + 40);
+
+    ctx.beginPath();
+    ctx.moveTo(pad + 28, cardTopY + 100);
+    ctx.lineTo(pad + innerW - 28, cardTopY + 100);
+    ctx.strokeStyle = 'rgba(47, 94, 78, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    let ty = textBoxTop + 18;
+    ctx.font = baseTextFont;
+    const baseSpaceW = ctx.measureText(' ').width;
+
+    textLines.forEach(lineObj => {
+      if (lineObj && lineObj.tokens && lineObj.tokens.length) {
+        const toks = lineObj.tokens;
+        const widths = toks.map(t => {
+          ctx.font = t.isAcct ? acctTextFont : baseTextFont;
+          return ctx.measureText(t.text).width;
+        });
+        const wordsTotalW = widths.reduce((a, b) => a + b, 0);
+        const gapsCount = toks.length - 1;
+        const naturalW = wordsTotalW + gapsCount * baseSpaceW;
+        const leftoverW = textMaxW - naturalW;
+
+        let spaceStep = baseSpaceW;
+        if (!lineObj.isLastInPara && gapsCount > 0 && naturalW >= textMaxW * 0.78) {
+          const extraPerGap = leftoverW / gapsCount;
+          if (extraPerGap <= baseSpaceW * 1.65) {
+            spaceStep = baseSpaceW + extraPerGap;
+          }
+        }
+
+        let xCur = pad + 28;
+        toks.forEach((t, idx) => {
+          ctx.fillStyle = t.isAcct ? '#16261f' : '#1f2e28';
+          ctx.font = t.isAcct ? acctTextFont : baseTextFont;
+          ctx.fillText(t.text, xCur, ty);
+          xCur += widths[idx] + spaceStep;
+        });
+      }
+      ty += lineH;
+    });
+
+    ctx.save();
+    ctx.setLineDash([7, 6]);
+    ctx.beginPath();
+    ctx.moveTo(pad + 28, visBoxTop - 16);
+    ctx.lineTo(pad + innerW - 28, visBoxTop - 16);
+    ctx.strokeStyle = 'rgba(47, 94, 78, 0.24)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = '#516b5f';
+    ctx.font = `800 15px ${fontFamily}`;
+    ctx.fillText(item.visTitle.toUpperCase(), pad + 28, visBoxTop + 12);
+
+    let py = visBoxTop + 28;
+
+    if (isGroupTable) {
+      if (item.visGroupRows.length) {
+        const boxX = pad + 28;
+        const boxW = innerW - 56;
+        const boxH = item.visGroupRows.length * grpRowH + 12;
+        canvasRoundRect(ctx, boxX, py, boxW, boxH, 14);
+        ctx.fillStyle = '#fbfdfb';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(47, 94, 78, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const nameColX = boxX + 16;
+        const datesColX = boxX + 298;
+        const dateBadgeW = 66;
+        const dateBadgeH = 28;
+        const dotGap = 18;
+
+        item.visGroupRows.forEach((gr, rIdx) => {
+          const ry = py + 6 + rIdx * grpRowH;
+          if (rIdx % 2 === 0) {
+            canvasRoundRect(ctx, boxX + 6, ry + 2, boxW - 12, grpRowH - 4, 9);
+            ctx.fillStyle = '#f2f7f4';
+            ctx.fill();
+          }
+
+          ctx.fillStyle = '#16261f';
+          ctx.font = `800 16.5px ${fontFamily}`;
+          ctx.fillText(gr.name, nameColX, ry + 27);
+
+          let dx = datesColX;
+          gr.dates.forEach((dLbl, di) => {
+            if (di > 0) {
+              ctx.fillStyle = '#7b9186';
+              ctx.font = `900 18px ${fontFamily}`;
+              ctx.fillText('·', dx - 12, ry + 27);
+            }
+            canvasRoundRect(ctx, dx, ry + 7, dateBadgeW, dateBadgeH, 8);
+            ctx.fillStyle = 'rgba(47, 107, 85, 0.13)';
+            ctx.fill();
+            ctx.fillStyle = '#245844';
+            ctx.font = `900 15.5px ${fontFamily}`;
+            const dw = ctx.measureText(dLbl).width;
+            ctx.fillText(dLbl, dx + (dateBadgeW - dw) / 2, ry + 26.5);
+            dx += dateBadgeW + dotGap;
+          });
+        });
+      } else {
+        ctx.fillStyle = '#72857c';
+        ctx.font = `600 18px ${fontFamily}`;
+        ctx.fillText('No confirmed group classes in this month.', pad + 28, py + 24);
+      }
+    } else if (pillRows.length) {
+      pillRows.forEach(row => {
+        let px = pad + 28;
+        row.forEach(p => {
+          canvasRoundRect(ctx, px, py, p.pillW, 42, 12);
+          ctx.fillStyle = '#f6faf7';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(47, 94, 78, 0.2)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          canvasRoundRect(ctx, px + 6, py + 6, p.dayW, 30, 8);
+          ctx.fillStyle = 'rgba(47, 107, 85, 0.14)';
+          ctx.fill();
+          ctx.fillStyle = '#2f6b55';
+          ctx.font = `900 17px ${fontFamily}`;
+          const dw = ctx.measureText(p.dayLabel).width;
+          ctx.fillText(p.dayLabel, px + 6 + (p.dayW - dw) / 2, py + 27);
+
+          const sx = px + 6 + p.dayW + 8;
+          canvasRoundRect(ctx, sx, py + 6, p.stW, 30, 8);
+          if (p.statusCls === 'late') {
+            ctx.fillStyle = 'rgba(220, 38, 38, 0.14)';
+            ctx.fill();
+            ctx.fillStyle = '#dc2626';
+          } else if (p.statusCls === 'grp') {
+            ctx.fillStyle = 'rgba(47, 107, 85, 0.14)';
+            ctx.fill();
+            ctx.fillStyle = '#2f6b55';
+          } else {
+            ctx.fillStyle = 'rgba(22, 163, 74, 0.16)';
+            ctx.fill();
+            ctx.fillStyle = '#16a34a';
+          }
+          ctx.font = `800 16px ${fontFamily}`;
+          const sw = ctx.measureText(p.statusLabel).width;
+          ctx.fillText(p.statusLabel, sx + (p.stW - sw) / 2, py + 27);
+
+          px += p.pillW + 12;
+        });
+        py += 54;
+      });
+    } else {
+      ctx.fillStyle = '#72857c';
+      ctx.font = `600 18px ${fontFamily}`;
+      ctx.fillText('No recorded classes in this month.', pad + 28, py + 24);
+    }
+
+    canvasRoundRect(ctx, pad + 28, footerY, innerW - 56, 56, 14);
+    ctx.fillStyle = '#eef4f0';
+    ctx.fill();
+    ctx.fillStyle = '#2f453c';
+    ctx.font = `700 19px ${fontFamily}`;
+    ctx.fillText(item.footerLeft, pad + 46, footerY + 35);
+
+    ctx.fillStyle = '#16261f';
+    ctx.font = `900 22px ${fontFamily}`;
+    const fw = ctx.measureText(amtText).width;
+    ctx.fillText(amtText, pad + innerW - 46 - fw, footerY + 36);
+
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+    const safeSlug = String(item.slug || 'podsumowanie').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const filename = `foremant-${safeSlug}-${currentYM()}.jpg`;
+
+    canvas.toBlob(blob => {
+      lastGeneratedJpg = { dataUrl, filename, blob };
+      document.getElementById('jpgModalTitle').textContent = item.title;
+      document.getElementById('jpgModalSub').textContent = `${item.monthPL} · Plik JPG gotowy`;
+      document.getElementById('jpgPreviewWrap').innerHTML = `<img src="${dataUrl}" class="jpg-preview-img" alt="Podsumowanie JPG" />`;
+      const shareBtn = document.getElementById('btnShareJpg');
+      if (shareBtn) {
+        const canShareFiles = !!(navigator.canShare && blob && navigator.canShare({ files: [new File([blob], filename, { type: 'image/jpeg' })] }));
+        shareBtn.style.display = canShareFiles ? 'inline-flex' : 'none';
+      }
+      openModal('modalSummaryJpg');
+    }, 'image/jpeg', 0.94);
+  };
+
+  const m = FORE_LOGO_IMG.match(/src="([^"]+)"/);
+  if (m && m[1]) {
+    const img = new Image();
+    img.onload = () => drawWithLogo(img);
+    img.onerror = () => drawWithLogo(null);
+    img.src = m[1];
+  } else {
+    drawWithLogo(null);
+  }
+};
+
+try {
+  syncTopbarHeight();
+  renderAll();
+} catch (e) {
+  console.error('FOREMANT v37 init error:', e);
 }
 </script>
 </body>
