@@ -1119,6 +1119,132 @@
     }
   }
 
+
+  /* === WERSJA v38: PROFESJONALNA TABELA ROZPISKI KWOT I TOTAL W TEKŚCIE ROZLICZEŃ (PROFITROOM + DWUJĘZYCZNI) === */
+  .receipt-breakdown-table {
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    background: var(--glass-input);
+    overflow: hidden;
+    margin: 2px 0;
+  }
+  .receipt-breakdown-head {
+    display: grid;
+    grid-template-columns: minmax(150px, 1.45fr) minmax(105px, 0.95fr) minmax(92px, 0.8fr);
+    gap: 10px;
+    padding: 7px 12px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--glass);
+    border-bottom: 1px solid var(--border);
+  }
+  .receipt-breakdown-row {
+    display: grid;
+    grid-template-columns: minmax(150px, 1.45fr) minmax(105px, 0.95fr) minmax(92px, 0.8fr);
+    gap: 10px;
+    align-items: center;
+    padding: 7px 12px;
+    font-size: 12.5px;
+  }
+  .receipt-breakdown-row:nth-child(odd) {
+    background: var(--glass);
+  }
+  .receipt-bd-label {
+    font-weight: 800;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .receipt-bd-label-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .receipt-bd-calc {
+    text-align: right;
+    color: var(--muted);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .receipt-bd-amount {
+    text-align: right;
+    color: var(--text);
+    font-weight: 900;
+    white-space: nowrap;
+  }
+  .receipt-breakdown-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    background: var(--accent-soft);
+    border-top: 1.5px solid var(--border);
+  }
+  .receipt-bd-total-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--text);
+  }
+  .receipt-bd-total-sub {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .receipt-bd-total-val {
+    font-size: 14.5px;
+    font-weight: 900;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .lang-code-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 10.5px;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    flex-shrink: 0;
+  }
+  .lang-code-pill.en {
+    background: var(--info-soft);
+    color: var(--info);
+  }
+  .lang-code-pill.es {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+  @media (max-width: 520px) {
+    .receipt-breakdown-head,
+    .receipt-breakdown-row {
+      grid-template-columns: 1fr auto;
+      gap: 4px 10px;
+    }
+    .receipt-breakdown-head > span:nth-child(2) {
+      display: none;
+    }
+    .receipt-bd-calc {
+      grid-column: 1 / 2;
+      text-align: left;
+      font-size: 11.5px;
+    }
+    .receipt-bd-amount {
+      grid-column: 2 / 3;
+      grid-row: 1 / 3;
+      align-self: center;
+    }
+  }
+
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -11976,6 +12102,975 @@ try {
   renderAll();
 } catch (e) {
   console.error('FOREMANT v37 init error:', e);
+}
+
+/* === WERSJA v38: PROFESJONALNA TABELA ROZPISKI KWOT I TOTAL W TEKŚCIE ROZLICZEŃ (PROFITROOM GRUPY 1-9 + RAFAŁ SAŁYGA / DWUJĘZYCZNI) W HTML I JPG === */
+function fmtMoneySpaced(n) {
+  const num = Number(n || 0);
+  const fixed = num.toFixed(2);
+  const parts = fixed.split('.');
+  const intSpaced = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return `${intSpaced},${parts[1]}`;
+}
+
+/* Spójny zapis kwot z odstępem tysięcznym również dla liczb 4-cyfrowych (np. 6 120,00 zł) */
+fmtPLN = function(n) {
+  return fmtMoneySpaced(n) + ' zł';
+};
+
+function buildSummaryIntroText(isInvoice) {
+  const monthEn = monthLabelEN(appState.year, appState.month);
+  const ksefNote = isInvoice ? ' You will find the invoice in KSeF.' : '';
+  return `Hello,
+
+I hope this message finds you well. 😊
+
+Here is the summary of our classes in ${monthEn}.${ksefNote}`;
+}
+
+function buildSummaryPaymentText(isInvoice, totalSum) {
+  const monthEn = monthLabelEN(appState.year, appState.month);
+  const amtStr = fmtMoneySpaced(totalSum);
+  const acctOwner = isInvoice ? 'your company or your first and last name' : 'your first and last name';
+  return `Kindly transfer ${amtStr} PLN to my account (${MATEUSZ_ACCOUNT}) within 14 days.
+
+Please do not use BLIK and make the transfer from an account registered to ${acctOwner}, with the title "za zajęcia w ${monthEn}". 🙏
+
+Cheers ! 🙌`;
+}
+
+buildSummaryText = function(isInvoice, total) {
+  return `${buildSummaryIntroText(isInvoice)}\n\n${buildSummaryPaymentText(isInvoice, total)}`;
+};
+
+buildCombinedLangSummaryText = function(personName, partsList, totalSum, isInvoice = false) {
+  const breakdownLines = (partsList || []).map(p => {
+    const lName = p.langCode === 'es' ? 'Spanish' : 'English';
+    return `${lName}: ${p.count} × ${fmtMoneySpaced(p.fee)} PLN = ${fmtMoneySpaced(p.total)} PLN`;
+  }).join('\n');
+  return `${buildSummaryIntroText(isInvoice)}\n\n${breakdownLines}\nTotal: ${fmtMoneySpaced(totalSum)} PLN\n\n${buildSummaryPaymentText(isInvoice, totalSum)}`;
+};
+
+buildCompanyGroupsSummaryText = function(groupParts, totalSum, isInvoice = true) {
+  const billedParts = (groupParts || []).filter(gp => gp.hours > 0);
+  const breakdownLines = billedParts.length
+    ? billedParts.map(gp => `${gp.name}: ${gp.hours} × ${fmtMoneySpaced(gp.rate)} PLN = ${fmtMoneySpaced(gp.total)} PLN`).join('\n')
+    : 'No confirmed group classes in this month yet.';
+  return `${buildSummaryIntroText(isInvoice)}\n\n${breakdownLines}\nTotal: ${fmtMoneySpaced(totalSum)} PLN\n\n${buildSummaryPaymentText(isInvoice, totalSum)}`;
+};
+
+/* Rozliczenia v38: równa, profesjonalna tabela kwot i Total wewnątrz treści podsumowania (dla Profitroom i dla kursantów dwujęzycznych) */
+buildBillingCardsAndPickHtml = function() {
+  ensureGroupCompaniesState();
+  migrateGroupConfirmationsV35();
+  const mLabel = monthLabelPL(appState.year, appState.month);
+  const mLabelEn = monthLabelEN(appState.year, appState.month);
+  const ym = currentYM();
+  const bf = appState.billingFilter || 'all';
+  const q = appState.billSearch || '';
+  const pickedId = appState.billPickedId || '';
+  const qNorm = stripDiacritics(q.trim());
+
+  billingItemsCache = {};
+  const activeStudents = getActiveStudents();
+  const activeGroups = getActiveGroups();
+
+  const byPerson = new Map();
+  activeStudents.forEach(st => {
+    const pKey = getStudentPersonKey(st);
+    if (!byPerson.has(pKey)) byPerson.set(pKey, []);
+    byPerson.get(pKey).push(st);
+  });
+
+  const studentItems = [];
+  byPerson.forEach((groupSts) => {
+    const orderedSts = [...groupSts].sort((a, b) => {
+      const la = detectStudentLang(a) === 'en' ? 0 : 1;
+      const lb = detectStudentLang(b) === 'en' ? 0 : 1;
+      return la - lb;
+    });
+
+    const langParts = orderedSts.map(st => {
+      const arr = ensureStudentSlots(st.id);
+      const activeSlots = arr.filter(x => x.status === 'present' || x.status === 'late');
+      const count = activeSlots.length;
+      const total = count * Number(st.fee || 0);
+      const langCode = detectStudentLang(st);
+      const isInv = st.billingType === 'invoice';
+      const pills = activeSlots.map(slot => {
+        const iso = slotToISO(slot, ym);
+        const dayLabel = iso ? fmtDateShort(iso) : (slot.day ? String(slot.day) : '-');
+        const statusLabel = slot.status === 'late' ? 'Late cancellation' : 'Present';
+        return { dayLabel, statusLabel, statusCls: slot.status === 'late' ? 'late' : 'present' };
+      });
+      return {
+        stId: st.id,
+        langCode,
+        langName: langCode === 'es' ? 'Spanish' : 'English',
+        langLabel: langCode === 'es' ? '🇪🇸 Spanish' : '🇬🇧 English',
+        count,
+        fee: Number(st.fee || 0),
+        duration: st.duration || 60,
+        total,
+        isInv,
+        pills,
+        receiptSingle: buildSummaryText(isInv, total)
+      };
+    });
+
+    const primaryId = orderedSts[0].id;
+    const compName = orderedSts.map(s => getStudentCompanyName(s)).find(Boolean) || '';
+    const fl = ensureBillingFlags(primaryId);
+    const totalSum = langParts.reduce((s, x) => s + x.total, 0);
+    const countSum = langParts.reduce((s, x) => s + x.count, 0);
+    const isMultiLang = langParts.length > 1;
+    const isInv = orderedSts.some(s => s.billingType === 'invoice');
+
+    const visLangRows = isMultiLang
+      ? langParts.map(lp => ({
+          langCode: lp.langCode,
+          langLabel: lp.langLabel,
+          pills: lp.pills.map(pl => ({
+            ...pl,
+            statusLabel: `${lp.langCode.toUpperCase()} · ${pl.statusLabel}`
+          }))
+        })).filter(r => r.pills.length > 0)
+      : null;
+
+    const allPills = langParts.flatMap(lp => lp.pills.map(pl => ({
+      ...pl,
+      statusLabel: isMultiLang ? `${lp.langCode.toUpperCase()} · ${pl.statusLabel}` : pl.statusLabel
+    })));
+    const receipt = isMultiLang
+      ? buildCombinedLangSummaryText(orderedSts[0].fullName, langParts, totalSum, isInv)
+      : langParts[0].receiptSingle;
+
+    const breakdown = isMultiLang
+      ? {
+          col1Title: 'Course',
+          col2Title: 'Classes',
+          col3Title: 'Amount',
+          totalSub: `${countSum} ${countSum === 1 ? 'class' : 'classes'}`,
+          totalText: `${fmtMoneySpaced(totalSum)} PLN`,
+          rows: langParts.map(lp => ({
+            badge: lp.langCode.toUpperCase(),
+            badgeCls: lp.langCode === 'es' ? 'es' : 'en',
+            label: lp.langName,
+            calcText: `${lp.count} × ${fmtMoneySpaced(lp.fee)} PLN`,
+            amountText: `${fmtMoneySpaced(lp.total)} PLN`
+          }))
+        }
+      : null;
+
+    const item = {
+      id: primaryId,
+      slug: orderedSts[0].fullName,
+      title: orderedSts[0].fullName,
+      companyName: compName,
+      sortKey: String(orderedSts[0].fullName || '').trim(),
+      searchKey: `${orderedSts[0].fullName} ${getSurnameSortKey(orderedSts[0].fullName)}`,
+      isGroup: false,
+      isGroupCompany: false,
+      isMultiLang,
+      langParts,
+      visLangRows,
+      breakdown,
+      receiptTop: isMultiLang ? buildSummaryIntroText(isInv) : '',
+      receiptBottom: isMultiLang ? buildSummaryPaymentText(isInv, totalSum) : '',
+      sub: isMultiLang
+        ? langParts.map(lp => `${lp.langName}: ${lp.count} × ${fmtPLN(lp.fee)} = ${fmtPLN(lp.total)}`).join('  |  ')
+        : `${countSum} × ${fmtPLN(langParts[0].fee)} (${langParts[0].duration}')`,
+      isInv,
+      total: totalSum,
+      fl,
+      receipt,
+      monthPL: mLabel,
+      monthEn: mLabelEn,
+      visTitle: `Zajęcia w miesiącu (${countSum})`,
+      visPills: allPills,
+      footerLeft: isMultiLang
+        ? `Suma (${langParts.map(lp => `${lp.langCode.toUpperCase()}: ${fmtPLN(lp.total)}`).join(' + ')})`
+        : `Zajęć w miesiącu: ${countSum} × ${fmtPLN(langParts[0].fee)}`
+    };
+    billingItemsCache[primaryId] = item;
+    studentItems.push(item);
+  });
+
+  studentItems.sort((a, b) => a.sortKey.localeCompare(b.sortKey, 'pl', { sensitivity: 'base' }));
+
+  /* Konsolidacja aktywnych grup według firmy (np. Profitroom Grupy 1-9 jako 1 pozycja) */
+  const groupsByCompany = new Map();
+  activeGroups.slice().sort(compareGroupsByNumber).forEach(grp => {
+    const compName = getGroupCompanyName(grp) || 'Profitroom';
+    const cKey = stripDiacritics(compName).replace(/[^a-z0-9]+/g, '_') || 'profitroom';
+    if (!groupsByCompany.has(cKey)) {
+      groupsByCompany.set(cKey, { compName, groups: [] });
+    }
+    groupsByCompany.get(cKey).groups.push(grp);
+  });
+
+  const groupCompanyItems = Array.from(groupsByCompany.entries()).map(([cKey, bucket]) => {
+    const sortedGrps = bucket.groups.slice().sort(compareGroupsByNumber);
+    const compItemId = `grpcomp_${cKey}`;
+    const groupIds = sortedGrps.map(g => g.id);
+
+    const groupParts = sortedGrps.map(grp => {
+      const gData = ensureGroupMonthData(grp.id);
+      const allDates = Object.keys(gData).sort();
+      const confirmedDates = allDates.filter(dIso => isGroupDateConfirmed(grp.id, dIso, ym));
+      const hours = confirmedDates.length;
+      const rate = Number(grp.ratePerHour || 170);
+      const total = hours * rate;
+      return {
+        id: grp.id,
+        name: grp.name,
+        hours,
+        allCount: allDates.length,
+        rate,
+        total,
+        membersCount: (grp.members || []).length,
+        confirmedDates,
+        dateLabels: confirmedDates.map(dIso => fmtDateShort(dIso))
+      };
+    });
+
+    const totalHours = groupParts.reduce((s, gp) => s + gp.hours, 0);
+    const totalAllPlanned = groupParts.reduce((s, gp) => s + gp.allCount, 0);
+    const totalSum = groupParts.reduce((s, gp) => s + gp.total, 0);
+    const isInv = sortedGrps.some(g => (g.billingType || 'invoice') === 'invoice');
+    const fl = ensureCompanyGroupBillingFlags(compItemId, groupIds);
+    const title = buildCompanyGroupsTitle(bucket.compName, sortedGrps);
+    const receipt = buildCompanyGroupsSummaryText(groupParts, totalSum, isInv);
+
+    const billedParts = groupParts.filter(gp => gp.hours > 0);
+    const breakdown = {
+      col1Title: 'Group',
+      col2Title: 'Classes',
+      col3Title: 'Amount',
+      totalSub: `${totalHours}h · ${billedParts.length}/${sortedGrps.length} groups`,
+      totalText: `${fmtMoneySpaced(totalSum)} PLN`,
+      rows: billedParts.map(gp => ({
+        badge: '',
+        badgeCls: '',
+        label: gp.name,
+        calcText: `${gp.hours} × ${fmtMoneySpaced(gp.rate)} PLN`,
+        amountText: `${fmtMoneySpaced(gp.total)} PLN`
+      }))
+    };
+
+    const visGroupRows = groupParts
+      .filter(gp => gp.dateLabels.length > 0)
+      .map(gp => ({
+        name: gp.name,
+        dates: gp.dateLabels,
+        hours: gp.hours,
+        total: gp.total
+      }));
+
+    const item = {
+      id: compItemId,
+      slug: title,
+      title,
+      companyName: bucket.compName,
+      sortKey: stripDiacritics(bucket.compName),
+      searchKey: `${title} ${bucket.compName} ${sortedGrps.map(g => g.name).join(' ')}`,
+      isGroup: true,
+      isGroupCompany: true,
+      groupIds,
+      groupParts,
+      visGroupRows,
+      breakdown,
+      receiptTop: buildSummaryIntroText(isInv),
+      receiptBottom: buildSummaryPaymentText(isInv, totalSum),
+      isMultiLang: false,
+      sub: `${sortedGrps.length} grup · ${totalHours}h potwierdzonych (z ${totalAllPlanned})`,
+      isInv,
+      total: totalSum,
+      fl,
+      receipt,
+      monthPL: mLabel,
+      monthEn: mLabelEn,
+      visTitle: `Potwierdzone terminy grup (${totalHours}h)`,
+      visPills: [],
+      footerLeft: `Potwierdzonych godzin łącznie: ${totalHours}h (${visGroupRows.length}/${sortedGrps.length} grup)`
+    };
+    billingItemsCache[compItemId] = item;
+    return item;
+  }).sort((a, b) => a.sortKey.localeCompare(b.sortKey, 'pl', { sensitivity: 'base' }));
+
+  const allItems = [...studentItems, ...groupCompanyItems].filter(x => x.total > 0 || bf === 'all');
+
+  const filtered = allItems.filter(x => {
+    if (bf === 'invoice') return x.isInv;
+    if (bf === 'cashless') return !x.isInv;
+    if (bf === 'unpaid') return !x.fl.paid;
+    return true;
+  });
+
+  const matched = qNorm
+    ? filtered.filter(x => stripDiacritics(`${x.title} ${x.companyName || ''} ${x.searchKey || x.sortKey} ${x.sub}`).includes(qNorm))
+    : filtered;
+
+  const finalList = pickedId ? matched.filter(x => x.id === pickedId) : matched;
+
+  const quickPickHtml = (qNorm && matched.length)
+    ? `<div class="con-pick-strip">
+        <span class="card-sub" style="font-weight:800;">Dopasowani (${matched.length}):</span>
+        ${matched.slice(0, 8).map(m => `
+          <button type="button" class="con-pick-pill ${pickedId === m.id ? 'selected' : ''}" onclick="pickSearchedBilling('${m.id}')">
+            ${esc(m.title)}${m.companyName && !companyAlreadyInName(m.title, m.companyName) ? ` · ${esc(m.companyName)}` : ''}
+          </button>
+        `).join('')}
+        ${pickedId ? `<button type="button" class="btn btn-soft btn-sm" onclick="pickSearchedBilling('${pickedId}')">Pokaż wszystkie dopasowania</button>` : ''}
+      </div>`
+    : '';
+
+  const renderBreakdownTableHtml = (bd) => {
+    if (!bd) return '';
+    const rowsHtml = bd.rows.length
+      ? bd.rows.map(r => `
+          <div class="receipt-breakdown-row">
+            <div class="receipt-bd-label">
+              ${r.badge ? `<span class="lang-code-pill ${esc(r.badgeCls)}">${esc(r.badge)}</span>` : ''}
+              <span class="receipt-bd-label-text">${esc(r.label)}</span>
+            </div>
+            <div class="receipt-bd-calc num">${esc(r.calcText)}</div>
+            <div class="receipt-bd-amount num">${esc(r.amountText)}</div>
+          </div>
+        `).join('')
+      : `<div style="padding:10px 12px;font-size:12.5px;color:var(--muted);">No confirmed classes in this month yet.</div>`;
+    return `
+      <div class="receipt-breakdown-table">
+        <div class="receipt-breakdown-head">
+          <span>${esc(bd.col1Title)}</span>
+          <span style="text-align:right;">${esc(bd.col2Title)}</span>
+          <span style="text-align:right;">${esc(bd.col3Title)}</span>
+        </div>
+        ${rowsHtml}
+        <div class="receipt-breakdown-total">
+          <div class="receipt-bd-total-left">
+            <span>Total</span>
+            <span class="receipt-bd-total-sub num">${esc(bd.totalSub)}</span>
+          </div>
+          <div class="receipt-bd-total-val num">${esc(bd.totalText)}</div>
+        </div>
+      </div>`;
+  };
+
+  const cardsHtml = finalList.length ? finalList.map(item => {
+    const isHl = !!(qNorm || pickedId === item.id);
+    const showComp = item.companyName && !companyAlreadyInName(item.title, item.companyName);
+    const compInline = showComp
+      ? ` <span class="card-sub" style="font-size:11.5px;font-weight:700;">· ${highlightMatchText(item.companyName, q)}</span>`
+      : '';
+
+    let subRowsHtml = '';
+    if (item.isMultiLang) {
+      subRowsHtml = `<div class="ind-sub" style="margin-bottom:5px;">
+          <span class="badge ${item.isInv ? 'b-inv' : 'b-cash'}">${item.isInv ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px;margin-top:4px;">
+          ${item.langParts.map(lp => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:var(--glass);border:1px solid var(--border);font-size:12.5px;">
+              <span style="display:inline-flex;align-items:center;gap:6px;"><span class="lang-code-pill ${lp.langCode === 'es' ? 'es' : 'en'}">${lp.langCode.toUpperCase()}</span><strong>${esc(lp.langName)}</strong> · ${lp.count} × ${fmtPLN(lp.fee)} (${lp.duration}')</span>
+              <strong class="num">${fmtPLN(lp.total)}</strong>
+            </div>
+          `).join('')}
+        </div>`;
+    } else if (item.isGroupCompany) {
+      subRowsHtml = `<div class="ind-sub" style="margin-bottom:5px;">
+          <span class="badge ${item.isInv ? 'b-inv' : 'b-cash'}">${item.isInv ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
+          <span>${esc(item.sub)}</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
+          ${item.groupParts.map(gp => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;border-radius:10px;background:var(--glass);border:1px solid var(--border);font-size:12.5px;${gp.hours === 0 ? 'opacity:0.58;' : ''}">
+              <span><strong>${esc(gp.name)}</strong> · ${gp.hours}h${gp.hours !== gp.allCount ? ` (z ${gp.allCount})` : ''} × ${fmtPLN(gp.rate)}</span>
+              <strong class="num">${fmtPLN(gp.total)}</strong>
+            </div>
+          `).join('')}
+        </div>`;
+    } else {
+      subRowsHtml = `<div class="ind-sub">
+          <span class="badge ${item.isInv ? 'b-inv' : 'b-cash'}">${item.isInv ? 'Faktura' : 'Ewidencja bezrachunkowa'}</span>
+          <span>${esc(item.sub)}</span>
+        </div>`;
+    }
+
+    const receiptBodyHtml = item.breakdown
+      ? `<div class="receipt-text">${esc(item.receiptTop)}</div>
+         ${renderBreakdownTableHtml(item.breakdown)}
+         <div class="receipt-text">${esc(item.receiptBottom)}</div>`
+      : `<div class="receipt-text">${esc(item.receipt)}</div>`;
+
+    let visBodyHtml = '';
+    if (item.isGroupCompany) {
+      visBodyHtml = (item.visGroupRows && item.visGroupRows.length)
+        ? `<div class="receipt-grp-table">
+            ${item.visGroupRows.map(gr => `
+              <div class="receipt-grp-line">
+                <div class="receipt-grp-name">${esc(gr.name)}</div>
+                <div class="receipt-grp-dates">
+                  ${gr.dates.map((dLbl, di) => `${di > 0 ? '<span class="receipt-grp-sep">·</span>' : ''}<span class="receipt-grp-date num">${esc(dLbl)}</span>`).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>`
+        : `<span class="card-sub">Brak potwierdzonych zajęć grupowych w tym miesiącu</span>`;
+    } else if (item.isMultiLang && item.visLangRows) {
+      visBodyHtml = item.visLangRows.length
+        ? `<div class="receipt-vis-lang-stack">
+            ${item.visLangRows.map(lr => `
+              <div class="receipt-vis-lang-row">
+                ${lr.pills.map(p => `
+                  <div class="receipt-vis-pill">
+                    <span class="receipt-vis-day num">${esc(p.dayLabel)}</span>
+                    <span class="receipt-vis-st ${p.statusCls}">${esc(p.statusLabel)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            `).join('')}
+          </div>`
+        : `<span class="card-sub">Brak zaliczonych zajęć w tym miesiącu</span>`;
+    } else {
+      visBodyHtml = `<div class="receipt-vis-pills">
+          ${item.visPills.length ? item.visPills.map(p => `
+            <div class="receipt-vis-pill">
+              <span class="receipt-vis-day num">${esc(p.dayLabel)}</span>
+              <span class="receipt-vis-st ${p.statusCls}">${esc(p.statusLabel)}</span>
+            </div>
+          `).join('') : `<span class="card-sub">Brak zaliczonych zajęć w tym miesiącu</span>`}
+        </div>`;
+    }
+
+    return `
+    <div class="bill-card ${isHl ? 'matched' : ''}" id="billCard_${item.id}">
+      <div class="bill-top">
+        <div style="min-width:0;flex:1;">
+          <div class="ind-name">${highlightMatchText(item.title, q)}${compInline}</div>
+          ${subRowsHtml}
+        </div>
+        <div class="bill-top-right">
+          <strong class="bill-amount num">${fmtPLN(item.total)}</strong>
+          <button type="button" class="paid-toggle-btn ${item.fl.paid ? 'on-ok' : ''}" onclick="toggleBillingFlag('${item.id}', 'paid')">
+            <span>${item.fl.paid ? '✓' : '○'}</span>
+            <span>Opłacone</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="receipt-box">
+        ${receiptBodyHtml}
+        <div class="receipt-vis-wrap">
+          ${visBodyHtml}
+          <div class="receipt-vis-footer">
+            <span class="card-sub num">${esc(item.footerLeft)}</span>
+            <strong class="num" style="font-size:15px;">${fmtPLN(item.total)}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="receipt-actions">
+        <button type="button" class="btn btn-primary btn-sm" style="padding:9px 14px;font-size:13px;" onclick="generateSummaryJpg('${item.id}')">Generuj podsumowanie</button>
+        <button type="button" class="sent-toggle-btn ${item.fl.sent ? 'on-info' : ''}" onclick="toggleBillingFlag('${item.id}', 'sent')">
+          <span>${item.fl.sent ? '✓' : '○'}</span>
+          <span>Wysłane</span>
+        </button>
+      </div>
+    </div>
+  `;
+  }).join('') : '<div class="card empty-state">Brak pozycji spełniających kryteria</div>';
+
+  return {
+    quickPickHtml,
+    cardsHtml,
+    allCount: allItems.length,
+    sumAll: allItems.reduce((s, x) => s + x.total, 0),
+    sumInv: allItems.filter(x => x.isInv).reduce((s, x) => s + x.total, 0),
+    sumCash: allItems.filter(x => !x.isInv).reduce((s, x) => s + x.total, 0),
+    sumPaid: allItems.filter(x => x.fl.paid).reduce((s, x) => s + x.total, 0)
+  };
+};
+
+/* Generator JPG v38: równa, elegancka tabela finansowa z kolumnami i belką Total wewnątrz pisma (Profitroom + Rafał Sałyga) */
+generateSummaryJpg = function(itemId) {
+  const item = billingItemsCache[itemId];
+  if (!item) { showToast('Nie znaleziono danych do podsumowania'); return; }
+
+  const drawWithLogo = (logoImg) => {
+    const W = 900;
+    const pad = 48;
+    const innerW = W - pad * 2;
+    const textMaxW = innerW - 56;
+    const fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif';
+    const baseFontSize = 21;
+    const acctFontSize = 17.5;
+    const baseTextFont = `500 ${baseFontSize}px ${fontFamily}`;
+    const acctTextFont = `600 ${acctFontSize}px ${fontFamily}`;
+    const lineH = 31;
+
+    const tmp = document.createElement('canvas');
+    const tctx = tmp.getContext('2d');
+
+    const hasBreakdown = !!(item.breakdown && Array.isArray(item.breakdown.rows));
+    const topLines = hasBreakdown
+      ? wrapCanvasLines(tctx, item.receiptTop, textMaxW, fontFamily, baseFontSize, acctFontSize)
+      : wrapCanvasLines(tctx, item.receipt, textMaxW, fontFamily, baseFontSize, acctFontSize);
+    const bottomLines = hasBreakdown
+      ? wrapCanvasLines(tctx, item.receiptBottom, textMaxW, fontFamily, baseFontSize, acctFontSize)
+      : [];
+
+    const bdHeadH = 36;
+    const bdRowH = 40;
+    const bdTotalH = 48;
+    const bdRowsCount = hasBreakdown ? Math.max(1, item.breakdown.rows.length) : 0;
+    const bdTableH = hasBreakdown ? (bdHeadH + bdRowsCount * bdRowH + bdTotalH) : 0;
+
+    const isGroupTable = !!(item.isGroupCompany && Array.isArray(item.visGroupRows));
+    const isMultiLangRows = !!(item.isMultiLang && Array.isArray(item.visLangRows));
+
+    const pillRows = [];
+    let visBlockH = 44;
+    const grpRowH = 42;
+
+    if (isGroupTable) {
+      const rowsCount = item.visGroupRows.length;
+      visBlockH = rowsCount ? (rowsCount * grpRowH + 18) : 44;
+    } else if (isMultiLangRows) {
+      const maxRowW = innerW - 48;
+      let uniformDayW = 68;
+      let uniformStW = 130;
+      tctx.font = `900 17px ${fontFamily}`;
+      item.visLangRows.forEach(lr => lr.pills.forEach(p => {
+        uniformDayW = Math.max(uniformDayW, Math.ceil(tctx.measureText(p.dayLabel).width) + 22);
+      }));
+      tctx.font = `800 16px ${fontFamily}`;
+      item.visLangRows.forEach(lr => lr.pills.forEach(p => {
+        uniformStW = Math.max(uniformStW, Math.ceil(tctx.measureText(p.statusLabel).width) + 24);
+      }));
+      const uniformPillW = uniformDayW + uniformStW + 24;
+
+      item.visLangRows.forEach(lr => {
+        let curRow = [];
+        let curX = 0;
+        lr.pills.forEach(p => {
+          if (curX + uniformPillW > maxRowW && curRow.length) {
+            pillRows.push(curRow);
+            curRow = [];
+            curX = 0;
+          }
+          curRow.push({ ...p, dayW: uniformDayW, stW: uniformStW, pillW: uniformPillW });
+          curX += uniformPillW + 12;
+        });
+        if (curRow.length) pillRows.push(curRow);
+      });
+      visBlockH = pillRows.length ? (pillRows.length * 54 + 12) : 44;
+    } else {
+      const pills = item.visPills || [];
+      tctx.font = `700 19px ${fontFamily}`;
+      const maxRowW = innerW - 48;
+      let curRow = [];
+      let curX = 0;
+      pills.forEach(p => {
+        const dayW = tctx.measureText(p.dayLabel).width + 24;
+        const stW = tctx.measureText(p.statusLabel).width + 26;
+        const pillW = dayW + stW + 24;
+        if (curX + pillW > maxRowW && curRow.length) {
+          pillRows.push(curRow);
+          curRow = [];
+          curX = 0;
+        }
+        curRow.push({ ...p, dayW, stW, pillW });
+        curX += pillW + 12;
+      });
+      if (curRow.length) pillRows.push(curRow);
+      visBlockH = pillRows.length ? (pillRows.length * 54 + 12) : 44;
+    }
+
+    const headerH = 112;
+    const cardTopY = pad;
+    const topTextStartY = cardTopY + headerH + 18;
+    const topBlockH = topLines.length * lineH;
+    const bdTableTopY = topTextStartY + topBlockH + 8;
+    const bottomTextStartY = hasBreakdown ? (bdTableTopY + bdTableH + 34) : (topTextStartY + topBlockH);
+    const bottomBlockH = hasBreakdown ? (bottomLines.length * lineH) : 0;
+    const visBoxTop = hasBreakdown
+      ? (bottomTextStartY + bottomBlockH + 26)
+      : (topTextStartY + topBlockH + 28);
+    const footerY = visBoxTop + 44 + visBlockH + 22;
+    const totalH = footerY + 76 + pad;
+
+    const scale = 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = W * scale;
+    canvas.height = totalH * scale;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale, scale);
+
+    const bgGrad = ctx.createLinearGradient(0, 0, W, totalH);
+    bgGrad.addColorStop(0, '#eef4f0');
+    bgGrad.addColorStop(1, '#f7faf8');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, totalH);
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(22, 38, 31, 0.10)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 10;
+    canvasRoundRect(ctx, pad, cardTopY, innerW, totalH - pad * 2, 26);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+    canvasRoundRect(ctx, pad, cardTopY, innerW, totalH - pad * 2, 26);
+    ctx.strokeStyle = 'rgba(47, 94, 78, 0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    const hx = pad + 28;
+    const hy = cardTopY + 24;
+    canvasRoundRect(ctx, hx, hy, 60, 60, 14);
+    ctx.fillStyle = '#f4f8f5';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(47, 94, 78, 0.2)';
+    ctx.stroke();
+    if (logoImg) {
+      ctx.drawImage(logoImg, hx + 6, hy + 6, 48, 48);
+    }
+
+    ctx.fillStyle = '#16261f';
+    ctx.font = `900 24px ${fontFamily}`;
+    ctx.fillText('FOREMANT', hx + 74, hy + 28);
+    ctx.fillStyle = '#516b5f';
+    ctx.font = `600 16px ${fontFamily}`;
+    ctx.fillText(`${item.monthEn} · ${isGroupTable ? item.title : 'Class Summary'}`, hx + 74, hy + 52);
+
+    const amtText = fmtPLN(item.total);
+    ctx.font = `900 26px ${fontFamily}`;
+    const amtW = ctx.measureText(amtText).width;
+    ctx.fillStyle = '#2f6b55';
+    ctx.fillText(amtText, pad + innerW - 28 - amtW, hy + 40);
+
+    ctx.beginPath();
+    ctx.moveTo(pad + 28, cardTopY + 100);
+    ctx.lineTo(pad + innerW - 28, cardTopY + 100);
+    ctx.strokeStyle = 'rgba(47, 94, 78, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    const drawWrappedParagraphLines = (linesArr, startY) => {
+      let ty = startY;
+      ctx.font = baseTextFont;
+      const baseSpaceW = ctx.measureText(' ').width;
+      linesArr.forEach(lineObj => {
+        if (lineObj && lineObj.tokens && lineObj.tokens.length) {
+          const toks = lineObj.tokens;
+          const widths = toks.map(t => {
+            ctx.font = t.isAcct ? acctTextFont : baseTextFont;
+            return ctx.measureText(t.text).width;
+          });
+          const wordsTotalW = widths.reduce((a, b) => a + b, 0);
+          const gapsCount = toks.length - 1;
+          const naturalW = wordsTotalW + gapsCount * baseSpaceW;
+          const leftoverW = textMaxW - naturalW;
+
+          let spaceStep = baseSpaceW;
+          if (!lineObj.isLastInPara && gapsCount > 0 && naturalW >= textMaxW * 0.78) {
+            const extraPerGap = leftoverW / gapsCount;
+            if (extraPerGap <= baseSpaceW * 1.65) {
+              spaceStep = baseSpaceW + extraPerGap;
+            }
+          }
+
+          let xCur = pad + 28;
+          toks.forEach((t, idx) => {
+            ctx.fillStyle = t.isAcct ? '#16261f' : '#1f2e28';
+            ctx.font = t.isAcct ? acctTextFont : baseTextFont;
+            ctx.fillText(t.text, xCur, ty);
+            xCur += widths[idx] + spaceStep;
+          });
+        }
+        ty += lineH;
+      });
+    };
+
+    drawWrappedParagraphLines(topLines, topTextStartY);
+
+    if (hasBreakdown) {
+      const bd = item.breakdown;
+      const boxX = pad + 28;
+      const boxW = innerW - 56;
+      const col1X = boxX + 18;
+      const col2RightX = boxX + boxW - 196;
+      const col3RightX = boxX + boxW - 18;
+
+      ctx.save();
+      canvasRoundRect(ctx, boxX, bdTableTopY, boxW, bdTableH, 14);
+      ctx.fillStyle = '#fbfdfb';
+      ctx.fill();
+      ctx.clip();
+
+      // Header band
+      ctx.fillStyle = '#edf4f0';
+      ctx.fillRect(boxX, bdTableTopY, boxW, bdHeadH);
+      ctx.fillStyle = '#516b5f';
+      ctx.font = `800 13px ${fontFamily}`;
+      ctx.fillText(bd.col1Title.toUpperCase(), col1X, bdTableTopY + 23);
+      ctx.textAlign = 'right';
+      ctx.fillText(bd.col2Title.toUpperCase(), col2RightX, bdTableTopY + 23);
+      ctx.fillText(bd.col3Title.toUpperCase(), col3RightX, bdTableTopY + 23);
+      ctx.textAlign = 'left';
+
+      // Header bottom divider
+      ctx.beginPath();
+      ctx.moveTo(boxX, bdTableTopY + bdHeadH);
+      ctx.lineTo(boxX + boxW, bdTableTopY + bdHeadH);
+      ctx.strokeStyle = 'rgba(47, 94, 78, 0.16)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Rows
+      if (bd.rows.length) {
+        bd.rows.forEach((r, rIdx) => {
+          const ry = bdTableTopY + bdHeadH + rIdx * bdRowH;
+          if (rIdx % 2 === 1) {
+            ctx.fillStyle = '#f4f8f5';
+            ctx.fillRect(boxX, ry, boxW, bdRowH);
+          }
+
+          let textStartX = col1X;
+          if (r.badge) {
+            const bw = 36;
+            const bh = 22;
+            canvasRoundRect(ctx, col1X, ry + 9, bw, bh, 6);
+            ctx.fillStyle = r.badgeCls === 'es' ? 'rgba(217, 119, 6, 0.16)' : 'rgba(37, 99, 235, 0.15)';
+            ctx.fill();
+            ctx.fillStyle = r.badgeCls === 'es' ? '#b45309' : '#1d4ed8';
+            ctx.font = `900 13px ${fontFamily}`;
+            ctx.textAlign = 'center';
+            ctx.fillText(r.badge, col1X + bw / 2, ry + 24.5);
+            ctx.textAlign = 'left';
+            textStartX = col1X + bw + 10;
+          }
+
+          ctx.fillStyle = '#16261f';
+          ctx.font = `700 16.5px ${fontFamily}`;
+          ctx.fillText(r.label, textStartX, ry + 26);
+
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#516b5f';
+          ctx.font = `600 16px ${fontFamily}`;
+          ctx.fillText(r.calcText, col2RightX, ry + 26);
+
+          ctx.fillStyle = '#16261f';
+          ctx.font = `800 16.5px ${fontFamily}`;
+          ctx.fillText(r.amountText, col3RightX, ry + 26);
+          ctx.textAlign = 'left';
+        });
+      } else {
+        const ry = bdTableTopY + bdHeadH;
+        ctx.fillStyle = '#72857c';
+        ctx.font = `600 16px ${fontFamily}`;
+        ctx.fillText('No confirmed classes in this month yet.', col1X, ry + 26);
+      }
+
+      // Total footer band inside breakdown table
+      const totY = bdTableTopY + bdHeadH + bdRowsCount * bdRowH;
+      ctx.fillStyle = '#e7f1ec';
+      ctx.fillRect(boxX, totY, boxW, bdTotalH);
+      ctx.beginPath();
+      ctx.moveTo(boxX, totY);
+      ctx.lineTo(boxX + boxW, totY);
+      ctx.strokeStyle = 'rgba(47, 94, 78, 0.28)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#16261f';
+      ctx.font = `900 18px ${fontFamily}`;
+      ctx.fillText('Total', col1X, totY + 30);
+      const totLabelW = ctx.measureText('Total').width;
+      ctx.fillStyle = '#516b5f';
+      ctx.font = `600 15px ${fontFamily}`;
+      ctx.fillText(`(${bd.totalSub})`, col1X + totLabelW + 10, totY + 30);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#245844';
+      ctx.font = `900 20px ${fontFamily}`;
+      ctx.fillText(bd.totalText, col3RightX, totY + 31);
+      ctx.textAlign = 'left';
+
+      ctx.restore();
+
+      // Outer rounded border of breakdown table
+      canvasRoundRect(ctx, boxX, bdTableTopY, boxW, bdTableH, 14);
+      ctx.strokeStyle = 'rgba(47, 94, 78, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      drawWrappedParagraphLines(bottomLines, bottomTextStartY);
+    }
+
+    ctx.save();
+    ctx.setLineDash([7, 6]);
+    ctx.beginPath();
+    ctx.moveTo(pad + 28, visBoxTop - 16);
+    ctx.lineTo(pad + innerW - 28, visBoxTop - 16);
+    ctx.strokeStyle = 'rgba(47, 94, 78, 0.24)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = '#516b5f';
+    ctx.font = `800 15px ${fontFamily}`;
+    ctx.fillText(item.visTitle.toUpperCase(), pad + 28, visBoxTop + 12);
+
+    let py = visBoxTop + 28;
+
+    if (isGroupTable) {
+      if (item.visGroupRows.length) {
+        const boxX = pad + 28;
+        const boxW = innerW - 56;
+        const boxH = item.visGroupRows.length * grpRowH + 12;
+        canvasRoundRect(ctx, boxX, py, boxW, boxH, 14);
+        ctx.fillStyle = '#fbfdfb';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(47, 94, 78, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        const nameColX = boxX + 16;
+        const datesColX = boxX + 298;
+        const dateBadgeW = 66;
+        const dateBadgeH = 28;
+        const dotGap = 18;
+
+        item.visGroupRows.forEach((gr, rIdx) => {
+          const ry = py + 6 + rIdx * grpRowH;
+          if (rIdx % 2 === 0) {
+            canvasRoundRect(ctx, boxX + 6, ry + 2, boxW - 12, grpRowH - 4, 9);
+            ctx.fillStyle = '#f2f7f4';
+            ctx.fill();
+          }
+
+          ctx.fillStyle = '#16261f';
+          ctx.font = `800 16.5px ${fontFamily}`;
+          ctx.fillText(gr.name, nameColX, ry + 27);
+
+          let dx = datesColX;
+          gr.dates.forEach((dLbl, di) => {
+            if (di > 0) {
+              ctx.fillStyle = '#7b9186';
+              ctx.font = `900 18px ${fontFamily}`;
+              ctx.fillText('·', dx - 12, ry + 27);
+            }
+            canvasRoundRect(ctx, dx, ry + 7, dateBadgeW, dateBadgeH, 8);
+            ctx.fillStyle = 'rgba(47, 107, 85, 0.13)';
+            ctx.fill();
+            ctx.fillStyle = '#245844';
+            ctx.font = `900 15.5px ${fontFamily}`;
+            const dw = ctx.measureText(dLbl).width;
+            ctx.fillText(dLbl, dx + (dateBadgeW - dw) / 2, ry + 26.5);
+            dx += dateBadgeW + dotGap;
+          });
+        });
+      } else {
+        ctx.fillStyle = '#72857c';
+        ctx.font = `600 18px ${fontFamily}`;
+        ctx.fillText('No confirmed group classes in this month.', pad + 28, py + 24);
+      }
+    } else if (pillRows.length) {
+      pillRows.forEach(row => {
+        let px = pad + 28;
+        row.forEach(p => {
+          canvasRoundRect(ctx, px, py, p.pillW, 42, 12);
+          ctx.fillStyle = '#f6faf7';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(47, 94, 78, 0.2)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+
+          canvasRoundRect(ctx, px + 6, py + 6, p.dayW, 30, 8);
+          ctx.fillStyle = 'rgba(47, 107, 85, 0.14)';
+          ctx.fill();
+          ctx.fillStyle = '#2f6b55';
+          ctx.font = `900 17px ${fontFamily}`;
+          const dw = ctx.measureText(p.dayLabel).width;
+          ctx.fillText(p.dayLabel, px + 6 + (p.dayW - dw) / 2, py + 27);
+
+          const sx = px + 6 + p.dayW + 8;
+          canvasRoundRect(ctx, sx, py + 6, p.stW, 30, 8);
+          if (p.statusCls === 'late') {
+            ctx.fillStyle = 'rgba(220, 38, 38, 0.14)';
+            ctx.fill();
+            ctx.fillStyle = '#dc2626';
+          } else if (p.statusCls === 'grp') {
+            ctx.fillStyle = 'rgba(47, 107, 85, 0.14)';
+            ctx.fill();
+            ctx.fillStyle = '#2f6b55';
+          } else {
+            ctx.fillStyle = 'rgba(22, 163, 74, 0.16)';
+            ctx.fill();
+            ctx.fillStyle = '#16a34a';
+          }
+          ctx.font = `800 16px ${fontFamily}`;
+          const sw = ctx.measureText(p.statusLabel).width;
+          ctx.fillText(p.statusLabel, sx + (p.stW - sw) / 2, py + 27);
+
+          px += p.pillW + 12;
+        });
+        py += 54;
+      });
+    } else {
+      ctx.fillStyle = '#72857c';
+      ctx.font = `600 18px ${fontFamily}`;
+      ctx.fillText('No recorded classes in this month.', pad + 28, py + 24);
+    }
+
+    canvasRoundRect(ctx, pad + 28, footerY, innerW - 56, 56, 14);
+    ctx.fillStyle = '#eef4f0';
+    ctx.fill();
+    ctx.fillStyle = '#2f453c';
+    ctx.font = `700 19px ${fontFamily}`;
+    ctx.fillText(item.footerLeft, pad + 46, footerY + 35);
+
+    ctx.fillStyle = '#16261f';
+    ctx.font = `900 22px ${fontFamily}`;
+    const fw = ctx.measureText(amtText).width;
+    ctx.fillText(amtText, pad + innerW - 46 - fw, footerY + 36);
+
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+    const safeSlug = String(item.slug || 'podsumowanie').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const filename = `foremant-${safeSlug}-${currentYM()}.jpg`;
+
+    canvas.toBlob(blob => {
+      lastGeneratedJpg = { dataUrl, filename, blob };
+      document.getElementById('jpgModalTitle').textContent = item.title;
+      document.getElementById('jpgModalSub').textContent = `${item.monthPL} · Plik JPG gotowy`;
+      document.getElementById('jpgPreviewWrap').innerHTML = `<img src="${dataUrl}" class="jpg-preview-img" alt="Podsumowanie JPG" />`;
+      const shareBtn = document.getElementById('btnShareJpg');
+      if (shareBtn) {
+        const canShareFiles = !!(navigator.canShare && blob && navigator.canShare({ files: [new File([blob], filename, { type: 'image/jpeg' })] }));
+        shareBtn.style.display = canShareFiles ? 'inline-flex' : 'none';
+      }
+      openModal('modalSummaryJpg');
+    }, 'image/jpeg', 0.94);
+  };
+
+  const m = FORE_LOGO_IMG.match(/src="([^"]+)"/);
+  if (m && m[1]) {
+    const img = new Image();
+    img.onload = () => drawWithLogo(img);
+    img.onerror = () => drawWithLogo(null);
+    img.src = m[1];
+  } else {
+    drawWithLogo(null);
+  }
+};
+
+try {
+  syncTopbarHeight();
+  renderAll();
+} catch (e) {
+  console.error('FOREMANT v38 init error:', e);
 }
 </script>
 </body>
