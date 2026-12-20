@@ -13183,43 +13183,4 @@ try {
   setTimeout(runRenderSafe, 400);
 })();
 </script>
-<script>
-(function foremantFixTransferTitle() {
-  const MONTHS_PL = [
-    'styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec',
-    'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'
-  ];
-
-  function cleanTitle(txt) {
-    const m = MONTHS_PL[(appState && appState.month) || 0] || '';
-    const y = (appState && appState.year) || '';
-    const target = `with the title "${m} ${y}"`.trim();
-    return String(txt || '')
-      .replace(/with the title "za zajęcia w [^"]*"/g, target)
-      .replace(/with the title "[^"]*"/g, target);
-  }
-
-  if (typeof buildSummaryText === 'function') {
-    const _orig = buildSummaryText;
-    buildSummaryText = function(isInvoice, total) {
-      return cleanTitle(_orig(isInvoice, total));
-    };
-  }
-  if (typeof buildCombinedLangSummaryText === 'function') {
-    const _origComb = buildCombinedLangSummaryText;
-    buildCombinedLangSummaryText = function(personName, partsList, totalSum, isInvoice) {
-      return cleanTitle(_origComb(personName, partsList, totalSum, isInvoice));
-    };
-  }
-  if (typeof buildCompanyGroupsSummaryText === 'function') {
-    const _origGrp = buildCompanyGroupsSummaryText;
-    buildCompanyGroupsSummaryText = function(groupParts, totalSum, isInvoice) {
-      return cleanTitle(_origGrp(groupParts, totalSum, isInvoice));
-    };
-  }
-  if (typeof renderAll === 'function') {
-    try { renderAll(); } catch (e) {}
-  }
-})();
-</script>
 </html>
